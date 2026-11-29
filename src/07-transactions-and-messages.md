@@ -153,7 +153,9 @@ account keys **MUST** be distinct. Version 1 **MUST NOT** contain address-table 
 priority-fee word, an overflowing concatenated region, or trailing bytes. Compute Budget
 program instructions remain executable successful no-ops for version-1 configuration;
 the header configuration is authoritative, and those instructions still incur their
-ordinary instruction and execution cost.
+ordinary instruction and execution cost. The absent values in the version-1
+configuration-mask table apply in place of SOL-TXN-0019 and SOL-TXN-0020's legacy
+defaults and nonzero requirement.
 
 ## 7.3 Header and account-key sanitation
 
@@ -344,15 +346,22 @@ This table classifies only the default transaction request when no explicit limi
 exists. It does not replace the actual native instruction costs or SBF metering in
 Section 12.8.8.
 
-[SOL-TXN-0019] An explicit compute-unit limit **MUST** be capped at `1,400,000`. Without
-one, assign `3,000` units to each top-level instruction whose program is System, Compute
-Budget, Upgradeable BPF Loader, deprecated BPF Loader, BPF Loader, the reserved
-Loader-v4 address, secp256k1, or Ed25519; assign `200,000` units to every other
-top-level instruction, including Vote; add with saturating `u32` arithmetic and cap the
-result at `1,400,000`.
+[SOL-TXN-0019] For a legacy or version-0 transaction, an explicit compute-unit limit
+**MUST** be capped at `1,400,000`. Without one, assign `3,000` units to each top-level
+instruction whose program is System, Compute Budget, Upgradeable BPF Loader, deprecated
+BPF Loader, BPF Loader, the reserved Loader-v4 address, secp256k1, or Ed25519; assign
+`200,000` units to every other top-level instruction, including Vote; add with
+saturating `u32` arithmetic and cap the result at `1,400,000`. For a version-1
+transaction the compute-unit limit is the header value (`0` when bit 2 is clear),
+capped at `1,400,000`; no per-instruction default applies.
 
-[SOL-TXN-0020] The loaded-account-data byte limit **MUST** be nonzero and capped at
-67,108,864 bytes; an absent request selects 67,108,864 bytes.
+[SOL-TXN-0020] For a legacy or version-0 transaction, a requested loaded-account-data
+byte limit **MUST** be nonzero (an explicit `0` makes the transaction unprocessable
+with `InvalidLoadedAccountsDataSizeLimit`) and is capped at 67,108,864 bytes; an absent
+request selects 67,108,864 bytes. For a version-1 transaction the limit is the header
+value, `0` when bit 3 is clear, capped at 67,108,864 bytes. A value of `0` is not a
+sanitization failure; account loading then fails under SOL-TXN-0028 with
+`MaxLoadedAccountsDataSizeExceeded` as a `P1` fee-only result.
 
 [SOL-TXN-0021] The prioritization fee in lamports **MUST** be
 `ceil(compute_unit_price_micro_lamports * compute_unit_limit / 1,000,000)`, calculated
