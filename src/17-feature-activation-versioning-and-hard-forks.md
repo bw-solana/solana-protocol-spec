@@ -71,10 +71,13 @@ parameters or inflation, add a builtin or precompile, migrate a builtin to Core 
 upgrade a protocol-owned program from a designated buffer. Such a change is part of the
 epoch-boundary state transition.
 
-[SOL-FTR-0007] A Runtime/State-Transition implementation **MUST** apply every side
-effect of all newly activated features as one epoch-boundary transition before
-processing an ordinary transaction in that bank; no transaction may observe only a
-proper subset of those side effects.
+[SOL-FTR-0007] A Runtime/State-Transition implementation **MUST** apply the side
+effects of all newly activated features during creation of the first bank of the epoch,
+before processing any ordinary transaction in that bank. When a protocol-owned migration
+or upgrade (Section 13.3.10) fails its checks, the implementation **MUST** leave that
+migration's accounts unchanged and **MUST** still treat the feature as active, write its
+activation slot, and apply every other side effect. That bank remains valid, and the
+migration is not retried at later boundaries.
 
 ## 17.5 Hard forks and restarts
 
