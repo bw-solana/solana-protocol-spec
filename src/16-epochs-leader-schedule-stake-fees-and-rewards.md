@@ -394,7 +394,7 @@ finalization certificate advance their vote-state root and latest vote to the ce
 slot.
 
 [SOL-EPO-0014] A reward certificate **MUST** refer to exactly `current_slot - 8`, use
-the rank and stake map for that reward slot, have canonical base-2 encoding, and have a
+the rank and stake map for that reward slot, use the Section 9 base-2 bitmap encoding, and have a
 valid aggregate signature for exactly its selected signer set. A block **MUST** fail if
 either certificate is malformed, targets another slot, or lacks its required rank map.
 Reward arithmetic **MUST** use the exact `u128` multiply, denominator, floors, half
