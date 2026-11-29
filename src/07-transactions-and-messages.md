@@ -246,8 +246,9 @@ only indices below `last_extended_slot_start_index` are visible.
 
 ## 7.5 Signatures, age, and replay checks
 
-A durable-nonce account is system-owned and has exactly 80 data bytes. Its current
-initialized form is:
+A durable-nonce account is system-owned and has at least 80 data bytes. Its first 80
+bytes hold the state below; any further bytes are ignored on read and preserved on
+advancement. Its current initialized form is:
 
 **Normative table.**
 
@@ -287,10 +288,14 @@ non-admission lookups but do not satisfy transaction age.
 durable-nonce transaction for that bank.
 
 [SOL-TXN-0015] A durable-nonce transaction **MUST** identify the nonce account through
-the instruction-zero marker above, find an exactly 80-byte system-owned
-Current/Initialized nonce state whose stored durable nonce equals the transaction's
-`recent_blockhash`, require the stored authority among instruction zero's signers, and
-require the bank's next durable nonce to differ from the stored value.
+the instruction-zero marker above, find a system-owned account of at least 80 data bytes
+whose first 80 bytes decode as a Current/Initialized nonce state whose stored durable
+nonce equals the transaction's `recent_blockhash`, require the stored authority among
+instruction zero's signers, and require the bank's next durable nonce to differ from the
+stored value. During block replay, a nonce account longer than 80 bytes satisfies this
+requirement, and advancement overwrites only bytes `[0,80)`. A block producer **SHOULD**
+additionally require exactly 80 bytes before including the transaction; this is producer
+policy and is not block-fatal.
 
 [SOL-TXN-0016] The runtime **MUST** reject a transaction already present in the
 applicable replay-protection relation for the same message hash and recent blockhash
