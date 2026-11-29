@@ -63,7 +63,7 @@ epoch `E`; features not active by `E` are outside this specification.
 | `5N4NikcJLEiZNqwndhNyvZw15LvFXp1oF7AJQTNTZY5k` | `reject_section_virtual_address_file_offset_mismatch` | `266` | Rejects section virtual address file offset mismatch. | — | Resolved historical selector |
 | `5Pecy6ie6XGm22pc9d4P9W5c31BugcFBuy6hsP2zkETv` | `checked_arithmetic_in_fee_validation` | `543` | Checked arithmetic in fee validation. | — | Consensus/state |
 | `5RzEHTnf6D7JPZCvwEzjM19kzBsyjSU3HoMfXaQmVgnZ` | `pull_request_ping_pong_check` | `130` | Applies the pull request ping pong check protocol change. | — | Resolved historical selector |
-| `5S9JDUb4vKY1CUxLf5oc96ZxjGrephj1jcPeTi62sYmP` | `enable` | `150` | Legacy full-inflation enable selector. | — | Consensus/state |
+| `5S9JDUb4vKY1CUxLf5oc96ZxjGrephj1jcPeTi62sYmP` | `enable` | `150` | Enable key of the losing bunghi full-inflation candidate (`full_inflation::mainnet::bunghi::enable`, removed from clients in 2021). A candidate took effect only with both its vote and enable keys active, and bunghi's vote key never was, so this key never had an effect; full inflation came from the winning Certus One pair (Section 16.6.2). | — | Resolved historical selector |
 | `5WLtuUJA5VVA1Cc28qULPfGs8anhoBev8uNqaaXeasnf` | `max_cpi_instruction_size_ipv6_mtu` | `141` | Applies the max CPI instruction size IPv6 mtu protocol change. | — | Resolved historical selector |
 | `5XnbR5Es9YXEARRuP6mdvoxiW3hx5atNNeBmwVd8P3QD` | `check_program_owner` | `173` | Checks program owner. | — | Resolved historical selector |
 | `5ZCcFAzJ1zsFKe1KSZa9K92jhx7gkcKj97ci2DBo1vwj` | `simplify_writable_program_account_check` | `558` | Simplify checks performed for writable upgradeable program accounts. | — | Consensus/state |
