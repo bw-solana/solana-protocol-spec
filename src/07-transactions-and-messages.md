@@ -320,7 +320,12 @@ reserved and is rejected.
 | `4` | `[1,5)` `loaded_account_data_bytes:u32` | Set loaded-account-data limit |
 
 [SOL-TXN-0017] A duplicate recognized compute-budget setting or a malformed recognized
-compute-budget instruction **MUST** make the transaction unprocessable.
+compute-budget instruction **MUST** make the transaction unprocessable. A recognized
+compute-budget instruction that fails to decode (discriminant `0`, an unknown
+discriminant, or a short payload), or a heap request that violates SOL-TXN-0018, is
+`TransactionError::InstructionError(i, InstructionError::InvalidInstructionData)` for
+its top-level index `i`, with outcome `P0` admission and `BF` replay. A repeated setting
+is `DuplicateInstruction(i)`.
 
 [SOL-TXN-0018] An explicit heap request **MUST** be a multiple of 1,024 in the inclusive
 range 32,768 through 262,144 bytes; the default is 32,768 bytes.
@@ -515,7 +520,7 @@ the execution path has used them.
 | `InvalidAccountForFee` | phase 8 | `P0` admission; `BF` replay |
 | `AlreadyProcessed` | phase 7 | `P0` admission; `BF` replay |
 | `BlockhashNotFound` | phase 6 | `P0` admission; `BF` replay |
-| `InstructionError(i,e)` | phase 10 or post-instruction validation; exact `e` is Section 12.7 | `P2` |
+| `InstructionError(i,e)` | phase 5 malformed compute-budget instruction or heap request (SOL-TXN-0017); phase 10 or post-instruction validation, exact `e` is Section 12.7 | `P0` admission and `BF` replay in phase 5; `P2` in phase 10 or later |
 | `InvalidAccountIndex` | phase 1 static message check | `P0` admission; `BF` replay |
 | `SignatureFailure` | phase 2 | `P0` admission; `BF` replay |
 | `InvalidProgramForExecution` | phase 9 program-owner check | `P1` |
