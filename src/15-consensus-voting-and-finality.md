@@ -161,7 +161,12 @@ and at least 60% combined Notar-for-`b` plus Skip. The second requires at least 
 stake that cannot all support one block. Equality passes. Arithmetic uses exact `u128`
 products and sums.
 
-After the first-vote window, `safe_to_notar(b)` permits a Notar-fallback vote for `b`;
+After the first-vote window, `safe_to_notar(b)` permits a Notar-fallback vote for `b`
+when `b.slot` is the first slot of its leader window (a participant may also require
+block `b` and a certified parent for first-slot blocks). For any other slot, the
+participant must first obtain block `b`, by repair if needed, to learn its parent `p`,
+and may emit Notar-fallback for `b` only once `safe_to_notar(b)` holds and a verified
+Notar, Notar-fallback, or Fast-finalize certificate for exact `p` is known.
 `safe_to_skip` permits a Skip-fallback vote for the slot. A participant may emit a
 Notar-fallback vote once for each of at most three distinct block targets and may emit
 one Skip-fallback vote. A fallback matching an already emitted vote is a duplicate, not
@@ -190,7 +195,9 @@ combination forbidden by the table for one slot.
 
 [SOL-CON-0007] Fallback votes **MUST** use the exact predicates above and verified
 first-vote observations. A participant **MUST NOT** treat a timeout, missing block, or
-local preference as evidence that either stake predicate passed.
+local preference as evidence that either stake predicate passed. For a block that is not
+first in its leader window, a participant **MUST NOT** emit Notar-fallback before it holds
+the block and a verified Notar-fallback-or-stronger certificate for the block's parent.
 
 ## 15.6 Notarization and finalization transitions
 
