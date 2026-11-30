@@ -106,10 +106,12 @@ size is respectively 987 or 923 bytes.
 ledger-data bytes **MUST** be exactly `[88,size)`; bytes from `size` to the chain root
 are padding and **MUST NOT** enter reconstructed ledger data.
 
-[SOL-SHD-0009] The 32 bytes at `chain_offset` **MUST** be the preceding FEC set's full
-Merkle root in the chain selected for the slot; the first set's incoming root **MUST**
-be the terminal chained root accepted for the parent block. Conflicting roots identify
-distinct candidate versions and **MUST NOT** be combined.
+[SOL-SHD-0009] The 32 bytes at `chain_offset` are part of the shred layout and
+leader-signed Merkle leaf (Section 9.4), but chained-root linkage is not a validity
+condition in epoch `E`. A receiver **MUST NOT** reject an Alpenglow candidate because
+`chain_offset` disagrees with the preceding FEC set's Merkle root or the parent
+block's terminal FEC root; candidate identity is the Section 14.5 block ID
+(SOL-HSH-0009) and parent linkage is the header parent block ID (SOL-SHD-0019).
 
 ## 9.4 Shred Merkle authentication
 
