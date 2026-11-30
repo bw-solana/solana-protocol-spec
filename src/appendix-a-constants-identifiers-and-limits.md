@@ -59,7 +59,7 @@ requirements, not block-validity limits.
 | shred Merkle | proof entries in a 64-shred FEC set | `6` entries of `20` bytes | 9.3–9.4 |
 | shred data | ledger capacity without/with retransmitter trailer | `963` / `899` bytes | 9.3 |
 | shred recovery | mutually consistent shards required | `32` of `64` | 9.5 |
-| ledger framing | maximum DATA_COMPLETE components / serialized Entry bytes | `512` / `10,485,760` bytes | 9.6 |
+| ledger framing | maximum DATA_COMPLETE components | `512` | 9.6 |
 | block production | aggregate transaction cost | `50,000,000` cost units | 10.4.2 |
 | block production | cost attributed to one writable account | `20,000,000` cost units | 10.4.2 |
 | block production | statically requested account allocation | `50,000,000` bytes | 10.4.2 |

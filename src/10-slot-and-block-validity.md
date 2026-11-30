@@ -196,7 +196,6 @@ replaying the committed transaction results:
 | aggregate transaction cost | `50,000,000` cost units |
 | aggregate cost charged to any one writable account | `20,000,000` cost units |
 | aggregate statically requested System allocation size | `50,000,000` bytes |
-| serialized Entry-batch bytes | `10,485,760` bytes |
 | data-shred index domain | `0..=16,383` |
 | coding-shred index domain | `0..=16,383` |
 | 32+32 FEC sets / DATA_COMPLETE components | `512` |
@@ -219,8 +218,7 @@ the aggregate, per-writable-account, and allocated-data limits.
 `WouldExceedMaxBlockCostLimit`, `WouldExceedMaxAccountCostLimit`, or
 `WouldExceedAccountDataBlockLimit` encountered in production excludes the transaction;
 the same result during replay is block-fatal. The Chapter 9 shred/FEC envelope is the
-independent byte-framing bound, including the 10-MiB Entry-byte ceiling. None of these
-limits substitutes for the per-transaction
+independent byte-framing bound. None of these limits substitutes for the per-transaction
 execution meter in Chapter 12.
 
 ## 10.5 Acceptance and local disposition
