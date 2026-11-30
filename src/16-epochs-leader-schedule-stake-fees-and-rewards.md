@@ -453,6 +453,18 @@ account itself if the field is unavailable. A collector equal to the vote accoun
 accepted. Another collector uses the same System owner, reserved-address, incinerator,
 rent, and overflow validation as Section 16.5; a failed external deposit is burned.
 
+The rent-adjustment rule applies while `relax_post_exec_min_balance_check` is active. At
+distribution, let `uncapped = stake + staker_j` and let `post_lamports` be the account's
+lamports after all rewards for this update are credited. Compute
+`capped = min(uncapped, post_lamports - rent_minimum(data_len))`, with saturating
+subtraction. If `capped` differs from `uncapped`, store `capped` as delegated stake and,
+if `capped` is 0, also set `deactivation_epoch` to the rewarded epoch `d - 1`, replacing
+any prior value. This deactivation is immediate rather than taking effect at a later
+epoch boundary. At calculation, a delegation with nonzero effective or activating stake
+at `r` whose capped value, computed from boundary lamports plus `staker_j`, differs from
+its stored stake is a planned update even when `staker_j = 0` or its vote account is
+missing; such updates are counted in `N` (Section 16.6.5).
+
 [SOL-EPO-0015] Each gross delegation reward **MUST** be the exact `u128`
 multiply-and-floor result above, using effective stake and the stored per-vote-account
 denominator for the rewarded epoch. Epoch credits **MUST** advance under the zero-reward
@@ -466,8 +478,11 @@ external-collector validation.
 [SOL-EPO-0017] A successful stake reward **MUST** increase account lamports and
 delegated stake by `staker_j` except where the active rent adjustment caps delegated
 stake to `post_lamports - rent_minimum`. It **MUST** set `credits_observed` to the
-calculated final value and preserve remaining stake state. Commission for the same
-collector is accumulated before the epoch-boundary deposit.
+calculated final value and preserve remaining stake state, except that when the rent
+adjustment sets delegated stake to a value that differs from `stake + staker_j` and that
+value is 0, it **MUST** set `deactivation_epoch` to the rewarded epoch `d - 1`, replacing
+any prior value (including `u64::MAX` or an earlier or later deactivation epoch).
+Commission for the same collector is accumulated before the epoch-boundary deposit.
 
 ### 16.6.5 Partition assignment and distribution
 
