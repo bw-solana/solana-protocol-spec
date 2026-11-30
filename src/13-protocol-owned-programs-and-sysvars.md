@@ -362,7 +362,7 @@ capacity and remain committed by the account hash.
 | State tag / range | Field | Exact encoding |
 |---|---|---|
 | `[0,4)` | state | `u32`: `0` Uninitialized, `1` Initialized, `2` Stake, `3` RewardsPool |
-| `[4,12)` | rent-exempt reserve | `u64` lamports; present for tags 1 and 2 |
+| `[4,12)` | legacy rent-exempt reserve | `u64`; tags 1 and 2. Every v5.1 state write that creates Meta (Initialize, InitializeChecked, the Split destination) stores 2,282,880; the program never reads it |
 | `[12,44)`, `[44,76)` | staker, withdrawer | two public keys; tags 1 and 2 |
 | `[76,84)`, `[84,92)`, `[92,124)` | lockup | Unix timestamp `i64` seconds, epoch `u64`, custodian `[32]`; tags 1 and 2 |
 | `[124,156)` | delegated vote address | public key; tag 2 |
@@ -379,28 +379,45 @@ withdrawer. `LockupArgs` is optional `i64`, optional `u64`, optional key; the ch
 form omits the key and takes a signed new custodian account. A seed string is
 `u64 length || UTF-8` and at most 32 bytes.
 
+Every rent reserve in this section is `Rent::minimum_balance` of the account's data
+length from the bank's Rent sysvar, never the stored Meta field; an initialized stake
+account is always 200 bytes, so the reserve is 1,666,240 lamports at `E`. Clock, Rent,
+and StakeHistory are read from the bank sysvars, never from instruction accounts. Two
+account layouts are accepted. An instruction is in legacy form when the first sysvar
+position named below holds the Clock id (the Rent id for InitializeChecked); the
+positions marked `[legacy only]` are then consumed without checking their ids. In new
+form those positions are omitted and the following accounts shift up. For Authorize,
+DelegateStake, Withdraw, Deactivate, Merge, AuthorizeChecked, and
+AuthorizeCheckedWithSeed, the account that then occupies the first omitted position
+must sign (`MissingRequiredSignature` otherwise). Withdraw and AuthorizeCheckedWithSeed
+use that account as the named authority. For the other five it is only a signer check:
+as for Split, SetLockup, and SetLockupChecked, the stored authority's key must be among
+the keys of all signing instruction accounts, at any position. Initialize ignores every
+account after the stake account.
+Split, SetLockup, SetLockupChecked, and instructions 13–17 have only one form.
+
 **Normative table. Stake v5 instructions and ordered accounts.**
 
 | Disc. | Instruction / payload | Ordered instruction accounts and transition |
 |---:|---|---|
-| 0 | Initialize: Authorized, Lockup | stake `W`; Rent. Require tag 0, 200 bytes, and rent exemption; store tag 1. |
-| 1 | Authorize: new key, kind | stake `W`; Clock; current authority `S`; optional lockup custodian `S`. Replace selected authority; an in-force withdrawer lockup additionally requires custodian. |
-| 2 | DelegateStake | stake `W`; vote; Clock; StakeHistory; unused StakeConfig; staker `S`. Require tag 1 or eligible tag 2, valid vote state, and delegation at least 1,000,000,000 lamports after reserve; set voter, stake, activation epoch, no-deactivation, and observed credits. |
-| 3 | Split: `u64` lamports | source stake `W`; uninitialized destination `W`; staker `S`. Preserve Meta/delegation proportionally; each nonzero delegated remainder satisfies minimum delegation and each account preserves its rent reserve. |
-| 4 | Withdraw: `u64` lamports | stake `W`; recipient `W`; Clock; StakeHistory; withdrawer `S`; optional custodian `S`. Withdraw only lamports not effective/activating stake and not required reserve unless closing; enforce lockup. |
-| 5 | Deactivate | stake `W`; Clock; staker `S`. Require delegated state and no prior deactivation; set deactivation to current epoch, subject to flag. |
+| 0 | Initialize: Authorized, Lockup | stake `W`; Rent `[legacy only]`. Require tag 0, 200 bytes, and rent exemption; store tag 1. |
+| 1 | Authorize: new key, kind | stake `W`; Clock `[legacy only]`; current authority `S`; optional lockup custodian `S`. Replace selected authority; an in-force withdrawer lockup additionally requires custodian. |
+| 2 | DelegateStake | stake `W`; vote; Clock, StakeHistory, unused StakeConfig `[legacy only]`; staker `S`. Require tag 1 or eligible tag 2, valid vote state, and delegation at least 1,000,000,000 lamports after `Rent::minimum_balance(200)`; set voter, stake, activation epoch, no-deactivation, and observed credits. |
+| 3 | Split: `u64` lamports | source stake `W`; uninitialized destination `W`; staker `S`. Preserve Meta/delegation proportionally; each nonzero delegated remainder satisfies minimum delegation and each account preserves `Rent::minimum_balance(200)`. |
+| 4 | Withdraw: `u64` lamports | stake `W`; recipient `W`; Clock, StakeHistory `[legacy only]`; withdrawer `S`; optional custodian `S`. Withdraw only lamports not effective/activating stake and not required reserve unless closing; enforce lockup. |
+| 5 | Deactivate | stake `W`; Clock `[legacy only]`; staker `S`. Require delegated state and no prior deactivation; set deactivation to current epoch, subject to flag. |
 | 6 | SetLockup: LockupArgs | stake `W`; authority `S`. While lockup is in force require current custodian; otherwise require withdrawer; replace each present field. |
-| 7 | Merge | destination `W`; source `W`; Clock; StakeHistory; staker `S`. Require identical authorities/lockup and compatible inactive, activating, or active delegations; active voter and credits must match; add balances/delegation checked and drain source. |
-| 8 | AuthorizeWithSeed | stake `W`; base `S`; Clock; optional custodian `S`. Derive current authority by Section 5.5 seed form, then apply disc. 1. |
-| 9 | InitializeChecked | stake `W`; Rent; staker; withdrawer `S`. Store tag 1 with no lockup. |
-| 10 | AuthorizeChecked: kind | stake `W`; Clock; current authority `S`; new authority `S`; optional custodian `S`. Apply disc. 1 using account 3 as new key. |
-| 11 | AuthorizeCheckedWithSeed | stake `W`; base `S`; Clock; new authority `S`; optional custodian `S`. Seed payload supplies kind/seed/owner; apply checked authorization. |
+| 7 | Merge | destination `W`; source `W`; Clock, StakeHistory `[legacy only]`; staker `S`. Require identical authorities/lockup and compatible inactive, activating, or active delegations; active voter and credits must match; add balances/delegation checked and drain source. |
+| 8 | AuthorizeWithSeed | stake `W`; base `S`; Clock `[legacy only]`; optional custodian `S`. Derive current authority by Section 5.5 seed form, then apply disc. 1. |
+| 9 | InitializeChecked | stake `W`; Rent `[legacy only]`; staker; withdrawer `S`. Store tag 1 with no lockup. |
+| 10 | AuthorizeChecked: kind | stake `W`; Clock `[legacy only]`; current authority `S`; new authority `S`; optional custodian `S`. Apply disc. 1 using the new authority account as new key. |
+| 11 | AuthorizeCheckedWithSeed | stake `W`; base `S`; Clock `[legacy only]`; new authority `S`; optional custodian `S`. Seed payload supplies kind/seed/owner; apply checked authorization. |
 | 12 | SetLockupChecked | stake `W`; current authority `S`; optional new custodian `S`. Apply disc. 6 and take a present custodian from account 2. |
 | 13 | GetMinimumDelegation | none. Set return data to `LE(1,000,000,000,8)`. |
 | 14 | DeactivateDelinquent | stake `W`; delinquent vote; reference vote. Require stake voter match, the reference voted within the last five epochs, and delinquent did not; set current deactivation epoch. |
 | 15 | Redelegate | inactive in `E`; return `InvalidInstructionData`. |
 | 16 | MoveStake: `u64` lamports | active source `W`; active or inactive destination `W`; staker `S`. Require identical Meta, fully active source, compatible voter/credits, minimum source remainder and destination delegation; move only active stake. |
-| 17 | MoveLamports: `u64` lamports | fully active/inactive source `W`; mergeable destination `W`; staker `S`. Require identical Meta and move only lamports above delegated backing and rent reserve. |
+| 17 | MoveLamports: `u64` lamports | fully active/inactive source `W`; mergeable destination `W`; staker `S`. Require identical Meta and move only lamports above delegated backing and `Rent::minimum_balance(200)`. |
 
 Effective, activating, and deactivating amounts are computed from the Delegation fields
 and StakeHistory by Section 16.4 before any withdraw, split, merge, delinquent
