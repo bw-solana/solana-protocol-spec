@@ -56,15 +56,16 @@ corresponding exact encoding:
 
 | Version | Header | Payload | Permitted certificate kinds |
 |---:|---|---|---|
-| `0` | bit count, `u16` LE | `ceil(bits/8)` bytes, ranks packed LSB first; unused high bits zero | all active kinds |
+| `0` | bit count, `u16` LE | `ceil(bits/8)` bytes, ranks packed LSB first | all active kinds |
 | `1` | rank count, `u16` LE | `ceil(ranks/5)` bytes, five base-3 digits per byte | Notar-fallback and Skip only |
 
 For version 1, rank `i` has digit 0 for absent, 1 for the primary vote, and 2 for the
 fallback vote. Digits are grouped in increasing rank order; within a byte the first
-digit is the least-significant base-3 digit. After the declared digits are removed, the
-remaining quotient **MUST** be zero. The two signer sets are disjoint. For
-Notar-fallback the primary and fallback payloads are Notar and Notar-fallback; for Skip
-they are Skip and Skip-fallback. Version 1 is invalid for every other certificate.
+digit is the least-significant base-3 digit. Producers **SHOULD** zero unused version-0
+high bits and remaining version-1 quotients; receivers **MUST** ignore them. The two
+signer sets are disjoint. For Notar-fallback the primary and fallback payloads are Notar
+and Notar-fallback; for Skip they are Skip and Skip-fallback. Version 1 is invalid for
+every other certificate.
 
 The signed vote payload is Wincode encoding of the same vote tag and target followed by
 shred version `u16`. The wire message then carries its own final shred-version field as
@@ -79,7 +80,7 @@ none of those values is supplied by the datagram. Signature verification **MUST*
 the signed vote payload with the same expected shred version.
 
 [SOL-CON-0002] A vote **MUST** verify against the canonical signed payload under the
-sender's BLS key. A certificate **MUST** have a canonical rank map, valid selected
+sender's BLS key. A certificate **MUST** have a valid Section 15.2 bitmap, valid selected
 public keys, a valid aggregate signature over the appropriate payload or payload pair,
 and enough selected effective stake for its kind. A rank contributes at most once.
 
@@ -100,7 +101,7 @@ convert them to floating point.
 | Fast-finalize | Notar for the exact block | `5*S >= 4*T` |
 
 Equality passes every threshold. A certificate with zero total stake, a rank beyond the
-consensus rank map, or a bitmap length inconsistent with that map is invalid.
+consensus rank map, or a declared count exceeding that map's size is invalid.
 
 [SOL-CON-0003] A participant **MUST** accumulate votes separately by kind and exact
 target, construct only the certificate combinations in the table, and apply the integer
