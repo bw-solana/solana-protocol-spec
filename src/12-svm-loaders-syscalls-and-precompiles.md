@@ -321,7 +321,7 @@ committed protocol outputs.
 | `ExecutableDataModified` | executable account data changed illegally |
 | `ExecutableLamportChange` | executable account lamports changed illegally |
 | `ExecutableAccountNotRentExempt` | executable account ends below rent exemption |
-| `UnsupportedProgramId` | direct invocation/CPI target is forbidden or no longer supported |
+| `UnsupportedProgramId` | direct invocation of a forbidden/retired loader or invocation of an unregistered builtin (Section 13.3.8); not produced for a SOL-SVM-0018 forbidden CPI target |
 | `CallDepth` | invocation stack would exceed 5 |
 | `MissingAccount` | first required instruction/CPI account is absent |
 | `ReentrancyNotAllowed` | non-direct recursion would re-enter a program already on stack |
@@ -331,7 +331,7 @@ committed protocol outputs.
 | `ComputationalBudgetExceeded` | next charge exceeds remaining CU |
 | `PrivilegeEscalation` | CPI requests signer or writable privilege not held by caller |
 | `ProgramEnvironmentSetupFailure` | bank-selected VM environment cannot be constructed |
-| `ProgramFailedToComplete` | VM fault, abort, panic, invalid pointer, or unresolved execution path |
+| `ProgramFailedToComplete` | VM fault, abort, panic, invalid pointer, unresolved execution path, or a non-`InstructionError` syscall error (including a SOL-SVM-0018 forbidden CPI target or a SOL-SVM-0017 CPI limit) |
 | `Immutable` | transition requires an authority but state is immutable |
 | `IncorrectAuthority` | supplied signed authority differs from stored authority |
 | `BorshIoError` | protocol program's required Borsh decode/encode fails |
