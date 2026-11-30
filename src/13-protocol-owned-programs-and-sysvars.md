@@ -21,8 +21,9 @@ the public key is historically associated with one.
 
 [SOL-PRG-0004] A builtin-to-Core-BPF migration **MUST** update the program and
 ProgramData accounts, capitalization, program resolution, and execution-cost
-classification exactly at the activating bank. The migrated bytes **MUST** have
-deployment slot `d` and effective slot `d+1`, where `d` is the activating bank's slot.
+classification exactly at the activating bank, unless the migration's checks fail per
+SOL-FTR-0007. The migrated bytes **MUST** have deployment slot `d` and effective slot
+`d+1`, where `d` is the activating bank's slot.
 
 ## 13.2 Known protocol identifiers
 
@@ -804,7 +805,8 @@ replaces only ProgramData, clears the buffer, updates the deployment slot, and a
 the same capitalization components. For migration or upgrade slot `d`, the new bytes
 have effective slot `d+1`; `ResolveProgram` does not dispatch the old or new form during
 `d`. These are bank-creation transitions, not transaction instructions, so a configured
-authentication/ELF/hash failure is bank-fatal rather than a transaction error.
+authentication/ELF/hash failure is neither a transaction error nor bank-fatal: the
+migration is skipped as described in SOL-FTR-0007, and the target keeps its prior form.
 
 For a Core-BPF row, execution follows Chapter 12 using deployed account bytes in the
 bank. The public program identifier and migration feature do not substitute for the
