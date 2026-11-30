@@ -198,7 +198,6 @@ An ordinary DATA_COMPLETE component is independently framed as exactly one
 The active fixed-FEC rule permits DATA_COMPLETE only on the final data shred of each
 32-data-shred FEC set; LAST_IN_SLOT implies DATA_COMPLETE. Therefore a slot has at most
 `512` components. Entry and transaction fields cannot continue into another component.
-The combined serialized Entry batches in a slot **MUST NOT** exceed `10,485,760` bytes.
 
 An eight-byte zero count selects a block marker rather than an empty Entry batch. Every
 marker has the following exact preamble:
@@ -263,8 +262,8 @@ DATA_COMPLETE boundary first. At a present boundary, decode the `u64` count; zer
 the marker grammar and nonzero enters the Entry grammar. Then require exact consumption.
 A truncated count, field crossing the boundary, mismatched marker length, empty ordinary
 batch, or leftover byte is block-fatal. A receiver **MUST NOT** concatenate components
-to repair a truncated field. Any data shred after LAST_IN_SLOT, more than `512`
-components, or more than `10,485,760` Entry bytes is block-fatal.
+to repair a truncated field. Any data shred after LAST_IN_SLOT or more than `512`
+components is block-fatal.
 
 The `InvalidBlock::*` names in this section are specification disposition codes. They
 are not ledger bytes, network error codes, or names imported from any validator
