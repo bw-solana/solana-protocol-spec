@@ -267,7 +267,11 @@ after discriminant `3` is:
 
 Vote instruction data also begins with a `u32` little-endian discriminant and permits
 trailing bytes. Only the following forms execute in epoch `E`; any other
-Vote-instruction discriminant is invalid instruction data.
+Vote-instruction discriminant is invalid instruction data. In particular, the
+vote/tower-update discriminants (`2`, `6`, `8`, `9`, and `12`–`15`, including `TowerSync`
+and `TowerSyncSwitch`) fail with `InstructionError::InvalidInstructionData` in epoch `E`,
+after the account-0 Vote-owner check and before any vote-state access, so they write no
+vote-account bytes.
 
 **Normative table.**
 
@@ -281,8 +285,6 @@ Vote-instruction discriminant is invalid instruction data.
 | `7` | AuthorizeChecked | authority-kind; new authority is an instruction account signer |
 | `10` | AuthorizeWithSeed | authority-kind, `derived_owner[32], seed:string, new_authority[32]` |
 | `11` | AuthorizeCheckedWithSeed | authority-kind, `derived_owner[32], seed:string`; new authority is an instruction account signer |
-| `14` | TowerSync | compact tower shown below |
-| `15` | TowerSyncSwitch | compact tower, then `switch_proof_hash[32]` |
 | `17` | UpdateCommissionCollector | `commission_kind:u32`; `0` inflation rewards, `1` block revenue |
 | `18` | UpdateCommissionBps | `commission_bps:u16, commission_kind:u32`; kind `0` is inflation rewards, and other kinds are unavailable in epoch `E` |
 
@@ -307,27 +309,14 @@ common owner check but before account-count and vote-state checks. The native Vo
 dispatch charge in Section 12.8.8 applies on both
 success and failure; ordinary instruction failures have Chapter 7 disposition `P2`.
 
-**Normative table.**
-
-| Compact-tower order | Exact encoding |
-|---:|---|
-| 1 | root `u64`; `u64::MAX` means no root |
-| 2 | lockout count as canonical `compact-u16`, at most 31 |
-| 3 | for each lockout: canonical unsigned-LEB128 `u64` offset from the root (or zero when no root) for the first, then from the preceding vote; followed by `confirmation_count:u8` |
-| 4 | voted-bank hash `[32]` |
-| 5 | timestamp option tag and, when present, `unix_timestamp:i64` |
-| 6 | terminal FEC root `[32]` |
-
-Offsets are accumulated with checked `u64` addition and must produce strictly increasing
-vote slots. The voted-bank hash must equal SlotHashes for the last vote, and the block
-identifier field is the Chapter 14 terminal FEC root for the same slot. Vote lockouts, roots,
-authorization, timestamp monotonicity, credit accrual, withdrawals, collector fields,
-and commission updates are applied to the V4 fields as specified by Chapters 15 and 16.
+Authorization, withdrawals, collector fields, and commission updates are applied to the
+V4 fields as specified by Chapters 15 and 16.
 
 [SOL-PRG-0013] The Vote program **MUST** accept only the epoch-`E` instruction forms
-above, decode legacy account states exactly, store every successful mutation as V4, and
-enforce the named authority, tower, SlotHashes, timestamp, rent, credit, withdrawal, and
-commission rules without partially updating the vote account on failure.
+above, reject the tower forms listed above with `InvalidInstructionData`, decode legacy
+account states exactly, store every successful mutation as V4, and enforce the named
+authority, rent, withdrawal, and commission rules without partially updating the vote
+account on failure.
 
 **Normative table. Vote Program custom-error domain.**
 
@@ -346,11 +335,10 @@ commission rules without partially updating the vote account on failure.
 | `10` | `ZeroConfirmations` |  |  |
 
 Vote instruction decode and account-count/signature checks precede these semantic
-errors. For a vote/tower update, test empty/ordered/bounded tower shape, old-slot
-filtering, SlotHashes membership and bank hash, proposed-root ancestry, lockout
-consistency, then timestamp monotonicity; the first failing predicate supplies the value
-above. Authority/owner/account-data failures use the exact standard `InstructionError`
-from Section 12.7.
+errors. Because tower updates are rejected in epoch `E`, no epoch-`E` instruction reaches
+the tower, SlotHashes, lockout, or timestamp errors above through a tower update.
+Authority/owner/account-data failures use the exact standard `InstructionError` from
+Section 12.7.
 
 ### 13.3.4 Stake Program v5
 
