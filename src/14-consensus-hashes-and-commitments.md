@@ -27,7 +27,7 @@ representation in its place.
 | Accounts lattice hash | 1,024 component-wise sums of `u16` elements modulo `2^16` | Order-independent multiset; each `u16` is little-endian | Bank-hash state commitment |
 | Alpenglow block ID | Section 14.5 | FEC roots in ledger order, then parent commitment | Consensus vote, certificate, ancestry, and repair identity |
 | Bank hash | Section 14.5 | Parent/order defined below | Vote/state identity |
-| Terminal FEC root | Full 32-byte Merkle root of the slot's final FEC set; Chapter 9 | Terminal root of the validated chained sequence | Shred-chain and repair-version identity |
+| Terminal FEC root | Full 32-byte Merkle root of the slot's final FEC set; Chapter 9 | Merkle root of the final FEC set (not chain-validated in epoch `E`) | Shred-chain and repair-version identity |
 | Shred Merkle nodes and signatures | Chapter 9 | Variant-dependent | Shred authenticity and FEC-set commitment |
 | Shred version | Section 14.6 | Genesis plus configured hard-fork list | Network partition identifier |
 

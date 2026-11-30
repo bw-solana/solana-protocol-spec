@@ -65,9 +65,9 @@ descendant.
 ## 10.2 Structural completeness
 
 [SOL-BLK-0006] A candidate block **MUST** use data shreds for one slot, one shred
-version, one scheduled leader, one parent slot, and one consistent chain of FEC Merkle
-roots; all indices from zero through the LAST_IN_SLOT index **MUST** be present or
-validly reconstructed exactly once.
+version, one scheduled leader, and one parent slot; all indices from zero through the
+LAST_IN_SLOT index **MUST** be present or validly reconstructed exactly once. Chained
+FEC roots are not a validity condition in epoch `E` (SOL-SHD-0009).
 
 [SOL-BLK-0007] Every FEC set contributing to a candidate **MUST** satisfy Chapter 9,
 every DATA_COMPLETE boundary **MUST** terminate exactly one deshredded component, and
