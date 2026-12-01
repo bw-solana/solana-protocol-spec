@@ -210,7 +210,7 @@ Agave implementation; another validator does not need to reproduce them.
 | Default origin timeout | `15,000` milliseconds |
 | Local identity timeout | never expires |
 | Positive-stake origin timeout | `max(15,000 ms, epoch_duration_ms)`; the same extended timeout applies to all identities when every supplied stake is zero |
-| Displaced/rejected-outdated hash retention in pull Bloom filters | `20,000` milliseconds |
+| Displaced/rejected-outdated hash retention in pull Bloom filters | `75,000` milliseconds (`5 * 15,000` ms) for `crds.purged` (displaced incumbents, `Crds::insert`-rejected unequal outdated values, and removed values); `20,000` milliseconds for `pull.failed_inserts` (pull-response values filtered before insertion) |
 | Prune freshness | within `500` milliseconds of the receiver's local time |
 
 A receiver inserts an otherwise-new pull value when
