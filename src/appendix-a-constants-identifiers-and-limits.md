@@ -19,9 +19,9 @@ requirements, not block-validity limits.
 | UDP / TPU-vote transaction | application datagram or serialized transaction | `1,232` bytes | 6.1, 6.6, 7.2 |
 | gossip | combined CRDS values in push/pull response | `1,188` bytes | 6.2 |
 | gossip | pull-filter `mask_bits` minimum | `6` | 6.2 |
-| gossip | canonical/accepted CRDS Vote index | `<12` / `<32` | 6.3 |
-| gossip | EpochSlots / DuplicateShred index | `<255` / `<512` | 6.3 |
-| gossip | DuplicateShred proof-consumer assembly | `1..=3` chunks | 6.3 |
+| gossip | accepted CRDS Vote index (sanitation only in `E`) | `<32` | 6.3 |
+| gossip | EpochSlots / DuplicateShred index (sanitation only in `E`) | `<255` / `<512` | 6.3 |
+| gossip | DuplicateShred proof-consumer assembly (not performed in `E`) | `1..=3` chunks | 6.3 |
 | gossip | bounded slot or wallclock field | `< 10^15` | 6.3–6.5 |
 | gossip | slots in one `CompressedSlots` value | `< 16,384` | 6.3 |
 | gossip | incremental snapshot hashes | `25` | 6.3 |

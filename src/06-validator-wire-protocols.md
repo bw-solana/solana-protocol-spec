@@ -72,15 +72,15 @@ little-endian discriminant and its payload. Its cached identity is not serialize
 | Disc. | Payload after discriminant | Decoder | Receiver sanitation | CRDS insertion | Locally originate in `E` | Return in ordinary pull |
 |---:|---|---|---|---|---|---|
 | `0` | legacy ContactInfo: zero bytes | known tag; payload decode fails | unreachable | unavailable | no | no |
-| `1` | `index:u8`, then `Vote` | accept | require `index < 32` and valid Vote | accept if the Section 6.3.1 comparison wins | yes; sender chooses `index < 12` | yes |
+| `1` | `index:u8`, then `Vote` | accept | require `index < 32` and valid Vote | discard before sigverify | no | no |
 | `2` | `index:u8`, then `LowestSlot` | accept only when `index == 0` | require valid LowestSlot | accept if comparison wins | yes | yes |
 | `3` | legacy SnapshotHashes: zero bytes | known tag; payload decode fails | unreachable | unavailable | no | no |
 | `4` | AccountsHashes: zero bytes | known tag; payload decode fails | unreachable | unavailable | no | no |
-| `5` | `index:u8`, then `EpochSlots` | accept | require `index < 255` and valid EpochSlots | accept if comparison wins | yes | yes |
+| `5` | `index:u8`, then `EpochSlots` | accept | require `index < 255` and valid EpochSlots | discard before sigverify | no | no |
 | `6` | legacy Version: zero bytes | known tag; payload decode fails | unreachable | unavailable | no | no |
 | `7` | Version: zero bytes | known tag; payload decode fails | unreachable | unavailable | no | no |
 | `8` | NodeInstance: zero bytes | known tag; payload decode fails | unreachable | unavailable; no duplicate transition | no | no |
-| `9` | `index:u16`, then `DuplicateShred` | accept | require `index < 512` and valid chunk metadata | accept if comparison wins | yes | yes |
+| `9` | `index:u16`, then `DuplicateShred` | accept | require `index < 512` and valid chunk metadata | discard before sigverify | no | no |
 | `10` | `SnapshotHashes` | accept | require valid bounded hash lists | accept if comparison wins | yes | yes |
 | `11` | `ContactInfo` | accept | require Section 6.5 validity | accept if comparison wins | yes | yes |
 | `12` | `RestartLastVotedForkSlots` below | accept | require valid bounded fields | accept if comparison wins | only during a coordinated restart | no |
@@ -91,6 +91,11 @@ discriminant is assigned. The epoch-`E` decoder deliberately returns an error wh
 decoding its zero-sized deprecated payload, before signature verification, sanitation,
 label derivation, or insertion. In particular, deprecated `NodeInstance` values are
 never compared as duplicates or retained in the CRDS table.
+
+In epoch `E`, discriminants `1` (`Vote`), `5` (`EpochSlots`), and `9` (`DuplicateShred`)
+are decoded and sanitized (malformed payloads still reject the datagram), then discarded
+before signature verification and never inserted, originated, or returned in pull
+responses.
 
 All `wallclock` and slot values identified as bounded in this section must be strictly
 less than `10^15`. The exact non-ContactInfo payload layouts are:
@@ -146,7 +151,7 @@ number of occupied indices equals the received `num_chunks`, every buffered chun
 `0..num_chunks-1` then yields exactly `u64 length || shred1 || u64 length || shred2`.
 Both nested shreds **MUST** pass Chapter 9 and constitute a valid same-slot duplicate
 proof. The outer index is only the CRDS table label and **MUST NOT** partition assembly
-state.
+state. In epoch `E`, gossip DuplicateShred assembly is not performed.
 
 [SOL-WIR-0007] A `CrdsValue` signature **MUST** verify under the `from` or ContactInfo
 public key contained in its payload over the exact bytes beginning with the `CrdsData`
