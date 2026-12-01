@@ -206,7 +206,7 @@ Agave implementation; another validator does not need to reproduce them.
 | Push admission | signed value wallclock in inclusive `[now-15,000 ms, now+15,000 ms]` |
 | Pull-caller admission | caller ContactInfo wallclock in half-open `[now-15,000 ms, now+15,000 ms)` |
 | Pull-response future allowance | one responder-wide random jitter `j` in `0..3,750 ms`; select values with `value.wallclock <= caller.wallclock+j` |
-| Pull-response order | table insertion order, subject to Chapter 6 partition, Bloom-membership, value-validity, and response-byte constraints |
+| Pull-response order | 12-bit hash-prefix `CrdsShards` bucket scan (with `swap_remove` order inside shards), followed by `WeightedShuffle` packet permutation and budget truncation, subject to Chapter 6 partition, Bloom-membership, value-validity, and response-byte constraints |
 | Default origin timeout | `15,000` milliseconds |
 | Local identity timeout | never expires |
 | Positive-stake origin timeout | `max(15,000 ms, epoch_duration_ms)`; the same extended timeout applies to all identities when every supplied stake is zero |
