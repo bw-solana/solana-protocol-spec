@@ -211,7 +211,7 @@ Agave implementation; another validator does not need to reproduce them.
 | Local identity timeout | never expires |
 | Positive-stake origin timeout | `max(15,000 ms, epoch_duration_ms)`; the same extended timeout applies to all identities when every supplied stake is zero |
 | Displaced/rejected-outdated hash retention in pull Bloom filters | `20,000` milliseconds |
-| Prune freshness | within `500` milliseconds of the receiver's local time |
+| Prune freshness | one-sided past bound `now <= wallclock + 500 ms` (future wallclocks `< 10^15` per `[SOL-WIR-0012]` are accepted) |
 
 A receiver inserts an otherwise-new pull value when
 `now <= value.wallclock + timeout(origin)`. An expired value can be retained when
