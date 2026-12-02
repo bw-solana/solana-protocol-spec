@@ -31,7 +31,7 @@ requirements, not block-validity limits.
 | TLS identity | Ed25519 SubjectPublicKeyInfo / public-key lengths | `44` / `32` bytes | 6.6 |
 | Alpenglow QUIC | ALPN / application carriage | `alpenglow-v1` / DATAGRAM only | 6.6.1 |
 | repair | signed-request timestamp distance | `600,000` ms | 6.7 |
-| repair | Orphan responses / AncestorHashes pairs | `11` / `30` | 6.7 |
+| repair | Orphan responses | `11` | 6.7 |
 | block-ID repair | maximum proof depth / proof bytes | `10` siblings / `200` bytes | 6.7.1 |
 | Turbine | fanout / maximum hops in epoch `E` | `200` / `4` | 6.8 |
 | transaction | required signatures | `1..=12` | 7.2 |

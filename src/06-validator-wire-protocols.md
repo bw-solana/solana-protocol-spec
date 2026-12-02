@@ -443,8 +443,9 @@ other validators to match it.
 ## 6.7 Repair
 
 Repair requests use a `u32` little-endian top-level discriminant. Variants `0..=6` are
-obsolete unsigned forms and are rejected. Variant 7 is a `Pong`; variants `8..=14`
-begin with this signed header:
+obsolete unsigned forms and are rejected; variant `11` (`AncestorHashes`) is retired
+under Alpenglow at epoch `E` (not originated, no `Hashes` responses served). Variant 7 is
+a `Pong`; active signed variants `8..=10` and `12..=14` begin with this signed header:
 
 **Normative table.**
 
@@ -464,15 +465,15 @@ begin with this signed header:
 | `8` | WindowIndex | `slot:u64, shred_index:u64` | 160 |
 | `9` | HighestWindowIndex | `slot:u64, shred_index:u64` | 160 |
 | `10` | Orphan | `slot:u64` | 152 |
-| `11` | AncestorHashes | `slot:u64` | 152 |
+| `11` | AncestorHashes *(retired at epoch `E`)* | `slot:u64` | 152 |
 | `12` | ParentAndFecSetCount | `slot:u64, block_id[32]` | 184 |
 | `13` | FecSetRoot | `slot:u64, block_id[32], fec_set_index:u32` | 188 |
 | `14` | WindowIndexForBlockId | `slot:u64, shred_index:u32, block_id[32]` | 188 |
 
-[SOL-WIR-0020] The signature for variants `8..=14` **MUST** verify under the header
-sender over `LE(discriminant,4) || bytes[68..end]`; the signature field itself is
-omitted. The recipient **MUST** be the receiving identity and the timestamp **MUST** be
-within 600,000 milliseconds of current Unix time.
+[SOL-WIR-0020] The signature for active signed variants `8..=10` and `12..=14` **MUST**
+verify under the header sender over `LE(discriminant,4) || bytes[68..end]`; the
+signature field itself is omitted. The recipient **MUST** be the receiving identity and
+the timestamp **MUST** be within 600,000 milliseconds of current Unix time.
 
 Ordinary shred responses are one raw Chapter 9 shred followed by the request nonce as
 `u32` little-endian. Repair ping challenges use discriminant `0`, then the 128-byte Ping
@@ -482,8 +483,6 @@ layout from Section 6.4, for a total of 132 bytes.
 
 | Specialized response | Exact fixed-integer payload; data responses append a nonce, Ping challenges do not |
 |---|---|
-| `AncestorHashesResponse::Hashes` | `LE(0,4)`, `u64` count, then at most 30 `(slot:u64,hash[32])` records |
-| `AncestorHashesResponse::Ping` | `LE(1,4)`, Ping `[128]` |
 | `BlockIdRepairResponse::ParentFecSetCount` | `LE(0,4), fec_set_count:u32, parent_slot:u64, parent_block_id[32], proof_bytes:u64`, then exactly `proof_bytes` bytes |
 | `BlockIdRepairResponse::FecSetRoot` | `LE(1,4), fec_set_root[20], proof_bytes:u64`, then exactly `proof_bytes` bytes |
 | `BlockIdRepairResponse::Ping` | `LE(2,4)`, Ping `[128]` |
@@ -492,14 +491,14 @@ layout from Section 6.4, for a total of 132 bytes.
 match its request: WindowIndex requires the exact slot and index; HighestWindowIndex
 requires the exact slot and either an index not below the request or a data shred whose
 flags include LAST_IN_SLOT (`0xc0`, Chapter 9), at any index; Orphan permits at most 11
-responses with shred slot not above the request; AncestorHashes permits at most 30
-pairs. Every returned shred **MUST** pass Chapter 9 before use.
+responses with shred slot not above the request. Every returned shred **MUST** pass
+Chapter 9 before use.
 
-A Ping challenge in any of the three response families is exactly 132 bytes and has
-**no** trailing request nonce. Verify its signed 32-byte token using Section 6.4 and
-answer with request-kind 7 Pong. It challenges endpoint reachability; it does not
-satisfy or consume an outstanding data request. Only an actual data response is matched
-to the request nonce and response budget.
+A Ping challenge in either active response family (ordinary repair or Block-ID repair) is
+exactly 132 bytes and has **no** trailing request nonce. Verify its signed 32-byte token
+using Section 6.4 and answer with request-kind 7 Pong. It challenges endpoint
+reachability; it does not satisfy or consume an outstanding data request. Only an actual
+data response is matched to the request nonce and response budget.
 
 A HighestWindowIndex responder that holds the slot's metadata returns the shred at index
 `received - 1` when that index is not below the request or equals the slot's recorded
