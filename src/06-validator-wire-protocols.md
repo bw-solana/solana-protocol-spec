@@ -519,11 +519,11 @@ count authenticated by ParentAndFecSetCount; this count is **not** sent in kind 
 
 **Normative algorithm. Block-ID response authentication.**
 
-1. For ParentFecSetCount require `1 <= fec_set_count <= 512`. Form
+1. For ParentFecSetCount require `1 <= fec_set_count <= 1,024`. Form
    `parent_leaf = SHA256(LE(parent_slot,8) || parent_block_id || LE(fec_set_count,4))`.
    Using Section 14.5's double-Merkle construction, verify its first 20 bytes at leaf
    index `fec_set_count` against the requested block ID.
-2. For FecSetRoot require the retained count in `1..=512`, a requested
+2. For FecSetRoot require the retained count in `1..=1,024`, a requested
    `fec_set_index` divisible by 32, and `leaf_index = fec_set_index/32 < fec_set_count`.
    Verify the returned 20-byte leaf at `leaf_index` against that requested block ID.
 3. In either proof require exactly `20 * ceil(log2(fec_set_count + 1))` bytes, with
