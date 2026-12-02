@@ -542,8 +542,10 @@ an application header. Before reconstruction, the receiver **MUST** validate the
 version, byte layout, Merkle proof, and leader signature.
 
 [SOL-WIR-0023] Forwarding **MUST NOT** alter bytes covered by the leader-signed Merkle
-root. A retransmitter signature, when present in its Chapter 9 trailer, is carried
-unchanged by subsequent forwarding and does not replace leader authentication.
+root. A retransmitter-signature trailer, when present in a Chapter 9 resigned shred, is
+not preserved across hops (implementations may overwrite it with their own signature or
+zero it), is not an acceptance predicate in epoch `E`, and does not replace leader
+authentication.
 
 ### 6.8.1 Epoch-`E` Turbine topology
 
