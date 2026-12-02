@@ -41,7 +41,7 @@ deployment slot `d` and effective slot `d+1`, where `d` is the activating bank's
 | Deprecated BPF loader | `BPFLoader1111111111111111111111111111111111` | compatibility execution loader |
 | BPF loader | `BPFLoader2111111111111111111111111111111111` | compatibility execution loader |
 | Upgradeable BPF loader | `BPFLoaderUpgradeab1e11111111111111111111111` | native loader builtin |
-| Loader-v4 address | `LoaderV411111111111111111111111111111111111` | reserved and inactive; retained in default-CU and reserved-account classification only |
+| Loader-v4 address | `LoaderV411111111111111111111111111111111111` | reserved and inactive; retained in program-owner loading (`[SOL-TXN-0029]`), default-CU, and reserved-account classification only |
 | ZK ElGamal proof | `ZkE1Gama1Proof11111111111111111111111111111` | native builtin |
 | secp256k1 precompile | `KeccakSecp256k11111111111111111111111111111` | precompile |
 | Ed25519 precompile | `Ed25519SigVerify111111111111111111111111111` | precompile |
