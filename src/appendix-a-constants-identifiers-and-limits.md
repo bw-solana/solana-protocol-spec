@@ -36,7 +36,7 @@ requirements, not block-validity limits.
 | Turbine | fanout / maximum hops in epoch `E` | `200` / `4` | 6.8 |
 | transaction | required signatures | `1..=12` | 7.2 |
 | transaction | legacy and version-0 / version-1 serialized size | `1,232` / `4,096` bytes | 7.2 |
-| transaction | resolved accounts | `128` | 7.3 |
+| transaction | resolved accounts | `64` | 7.3 |
 | address table | stored addresses | `256` | 7.4 |
 | recent blockhash | queue length / maximum processing age | `300` / `150` | 7.5 |
 | transaction | top-level instructions | `64` | 7.7 |
