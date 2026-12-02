@@ -82,8 +82,8 @@ The fixed 64-leaf tree has six 20-byte proof entries.  Active bytes are:
 | `0x76` | chained coding with retransmitter trailer | 1228 |
 
 [SOL-SHD-0007] The variant's low nibble **MUST** equal the Merkle-proof entry count, and
-for the 32+32 set it **MUST** equal 6; a Turbine payload **MUST** have the exact length
-shown in the table.
+for the 32+32 set it **MUST** equal 6; a Turbine shred **MUST** be at least the length
+shown in the table, and any trailing bytes past that length are stripped (`SOL-WIR-0022`).
 
 For proof count `p` and `r` equal to 64 for a retransmitter trailer or zero otherwise, a
 data shred uses these regions:
