@@ -4,7 +4,8 @@
 
 [SOL-WIR-0001] A gossip, repair, TPU-vote, or TVU receiver **MUST** treat one UDP
 datagram as one complete application message, enforce the 1,232-byte limit, and reject a
-message if its grammar does not consume the datagram exactly.
+message if its grammar does not consume the datagram exactly, except where a section
+expressly permits trailing bytes (such as TVU shreds in `SOL-WIR-0022`).
 
 ## 6.2 Gossip envelope and CRDS pull filter
 
@@ -532,9 +533,11 @@ count authenticated by ParentAndFecSetCount; this count is **not** sent in kind 
 
 ## 6.8 Turbine carriage
 
-[SOL-WIR-0022] A TVU UDP datagram **MUST** carry exactly one raw Chapter 9 shred without
-an application header. Before reconstruction, the receiver **MUST** validate the shred's
-version, byte layout, Merkle proof, and leader signature.
+[SOL-WIR-0022] A TVU UDP datagram **MUST** begin with one raw Chapter 9 shred without
+an application header; trailing bytes after the variant's fixed shred length (`1,203`
+bytes for data, `1,228` bytes for coding) within the 1,232-byte datagram are stripped
+and ignored. Before reconstruction, the receiver **MUST** validate the shred's version,
+byte layout, Merkle proof, and leader signature.
 
 [SOL-WIR-0023] Forwarding **MUST NOT** alter bytes covered by the leader-signed Merkle
 root. A retransmitter signature, when present in its Chapter 9 trailer, is carried
