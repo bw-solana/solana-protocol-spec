@@ -179,7 +179,7 @@ less than `|S|`; a program identifier **MUST NOT** be supplied by an address-tab
 lookup.
 
 [SOL-TXN-0008] Only after every version-0 address lookup has resolved, the runtime
-**MUST** first reject `|K| > 128` as `TransactionError::TooManyAccountLocks`, then scan
+**MUST** first reject `|K| > 64` as `TransactionError::TooManyAccountLocks`, then scan
 `K` in order and reject its first duplicate public key as
 `TransactionError::AccountLoadedTwice`. A duplicate among static and loaded addresses is
 detected by this same scan; the implementation **MUST NOT** report the duplicate before
