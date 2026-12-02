@@ -17,11 +17,15 @@ listed byte strings to one SHA-256 invocation in the listed order and **MUST NOT
 a textual rendering of any operand.
 
 [SOL-GEN-0004] Verification of a signed gossip value, gossip ping or pong, signed repair
-request, or leader-signed shred **MUST** reject a malformed public key or signature, an
-`S` scalar greater than or equal to the Ed25519 group order, a small-order public key or
-`R` point, or a signature that fails the Ed25519 verification equation. A receiver
-**MUST NOT** broaden this strict Mainnet rule just because its cryptographic library
-accepts additional noncanonical compressed Edwards encodings.
+request, or leader-signed shred **MUST** reject a public key `A` or signature `R` that
+fails Edwards decompression (reading bits 0..254 little-endian as `y mod p` for
+`p = 2^255 - 19`, bit 255 as `x` sign, and failing iff `(y^2 - 1)/(d*y^2 + 1)` is a
+nonsquare mod `p`), an `S` scalar greater than or equal to the Ed25519 group order, a
+small-order `A` or `R` (`[8]P` is the identity), or a signature that fails the
+un-cofactored equation `[S]B = R + [k]A` with `k = SHA512(R || A || M)` over the received
+32-byte `R` and `A`. A receiver checks `[S]B - [k]A` against either the received `R`
+bytes (canonical encoding) or the decompressed `R` point, and **MUST NOT** broaden this
+strict rule to cofactored (ZIP-215) acceptance.
 
 [SOL-GEN-0005] A signature **MUST** be verified against the signer, message bytes, and
 domain construction named by the enclosing protocol; a valid signature for a different
