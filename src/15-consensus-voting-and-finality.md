@@ -73,8 +73,8 @@ well. Certificate verification reconstructs these payloads from the certificate 
 uses the bitmap ranks to select BLS public keys, and verifies the aggregate signature.
 
 [SOL-CON-0001] A receiver **MUST** require the wire shred version to be `50093`, decode
-the datagram exactly, and identify the sender's node identity from its authenticated
-connection. It **MUST** map that identity to one surviving consensus rank and derive its
+the `ALPENGLOW-WIRE` message (ignoring any trailing bytes per `SOL-WIR-0019`), and
+identify the sender's node identity from its authenticated connection. It **MUST** map that identity to one surviving consensus rank and derive its
 vote account, BLS public key, and effective stake from the target slot's epoch rank map;
 none of those values is supplied by the datagram. Signature verification **MUST** reconstruct
 the signed vote payload with the same expected shred version.

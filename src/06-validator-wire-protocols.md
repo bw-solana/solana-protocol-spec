@@ -434,8 +434,9 @@ for the target slot's epoch.
 
 [SOL-WIR-0019] An Alpenglow endpoint **MUST** negotiate the transport profile above,
 **MUST NOT** accept consensus messages on a QUIC stream, and **MUST NOT** accept early
-data. It **MUST** discard a datagram that is truncated, has trailing bytes, has another
-shred version, has an unknown version or kind, or exceeds the negotiated datagram size.
+data. It **MUST** discard a datagram that is truncated, has another shred version, has
+an unknown version or kind, or exceeds the negotiated datagram size. Trailing bytes
+after a decoded `ALPENGLOW-WIRE` message are ignored.
 Transport receipt is not a vote: Chapter 15 signature, rank, and stake checks remain
 mandatory.
 
