@@ -523,7 +523,9 @@ predicate order shown above.
 ### 13.3.8 Native Loader and BPF loader execution
 
 The Native Loader address is a reserved dispatch owner, not a general-purpose
-instruction program. Directly invoking it returns `UnsupportedProgramId`. A
+instruction program, and has no on-chain account in epoch `E`. Directly invoking it in a
+top-level instruction fails Phase-9 loading (`P1`, `0` execution CU) with
+`TransactionError::ProgramAccountNotFound` under `[SOL-TXN-0029]`. A
 Native-Loader-owned program account passes the loading-time owner check of SOL-TXN-0029
 and dispatches only when its key is in the bank's builtin registry. An unregistered key
 produces `TransactionError::InstructionError(i, InstructionError::UnsupportedProgramId)`
