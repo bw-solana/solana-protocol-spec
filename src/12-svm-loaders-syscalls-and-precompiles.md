@@ -64,12 +64,13 @@ return the same selected bytes, loader, environment, and error for equal inputs.
 [SOL-SVM-0006] Loading an upgradeable program **MUST** validate the
 Program-to-ProgramData relationship and use the ProgramData version visible in bank
 state; it **MUST NOT** substitute a later deployment or a host-local artifact. A
-deployment, upgrade, or Core-BPF migration at slot `d` **MUST NOT** make the new bytes
-invocable until slot `d+1`, and **MUST NOT** use the old bytes during that delay.
+deployment, upgrade, `ExtendProgram`, or Core-BPF migration at slot `d` **MUST NOT** make
+the new bytes invocable until slot `d+1`, and **MUST NOT** use the old bytes during that
+delay.
 
-A successful deploy or upgrade recorded at slot `d` sets deployment slot `d` and
-effective slot `d+1`. During the remainder of `d`, resolution of that program does not
-fall back to the previous bytes: an attempted invocation fails with
+A successful deploy, upgrade, or `ExtendProgram` recorded at slot `d` sets deployment
+slot `d` and effective slot `d+1`. During the remainder of `d`, resolution of that
+program does not fall back to the previous bytes: an attempted invocation fails with
 `InstructionError::UnsupportedProgramId`. At slots at or above `d+1`, resolution uses
 the new bytes. A checked addition overflow for `d+1` makes deployment invalid.
 
