@@ -149,9 +149,12 @@ callees: an otherwise valid native allocation can fail when its result cannot fi
 SBF caller's input account region. The Section 4.2 transaction resize meter and account
 size ceiling apply in addition.
 
-[SOL-SVM-0020] Instruction pop **MUST** fail if an account remains borrowed or if
-aggregate lamports differ from the aggregate on instruction entry, and the resulting
-error **MUST** trigger transaction rollback.
+[SOL-SVM-0020] Every CPI invocation push **MUST** verify that the caller's synchronized
+aggregate lamport balance equals its entry sum — checked after `ReentrancyNotAllowed`
+and before `MaxInstructionTraceLengthExceeded` and `CallDepth` — rejecting any mismatch
+with `InstructionError::UnbalancedInstruction`. Instruction pop **MUST** fail if an
+account remains borrowed or if aggregate lamports differ from the aggregate on
+instruction entry, and the resulting error **MUST** trigger transaction rollback.
 
 ## 12.5 Syscall dispatch
 
@@ -301,7 +304,7 @@ committed protocol outputs.
 | `MissingRequiredSignature` | first required authority is not an instruction signer |
 | `AccountAlreadyInitialized` | initialize targets initialized state |
 | `UninitializedAccount` | non-initialize transition targets uninitialized state |
-| `UnbalancedInstruction` | invocation-pop lamport sum differs from invocation-push sum |
+| `UnbalancedInstruction` | CPI-push caller lamport sum or invocation-pop lamport sum differs from instruction entry sum |
 | `ModifiedProgramId` | post-execution owner changed without owner-assignment authority |
 | `ExternalAccountLamportSpend` | program debited an account it does not own |
 | `ExternalAccountDataModified` | program changed data it does not own |
