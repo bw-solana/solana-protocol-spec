@@ -172,11 +172,13 @@ contributes nothing.
 
 The allocated-data counter is separate from `C_tx`. Scan top-level System program
 instructions and sum the requested `space` of CreateAccount, CreateAccountWithSeed,
-Allocate, AllocateWithSeed, and CreateAccountAllowPrefund. If any scanned System
-instruction cannot be decoded or requests more than `10,485,760` bytes, its transaction
-contributes zero to this static counter. Otherwise clamp the transaction sum to
-`20,971,520` bytes before adding it to the block counter. CPI and non-System
-instructions do not add a static allocation estimate.
+Allocate, AllocateWithSeed, and CreateAccountAllowPrefund, decoding each instruction with
+the Section 13.3.1 `1,232`-byte decoded-size cap (trailing bytes after a complete variant
+are permitted, but a variant whose decoded fields exceed `1,232` bytes fails decoding).
+If any scanned System instruction cannot be decoded or requests more than `10,485,760`
+bytes, its transaction contributes zero to this static counter. Otherwise clamp the
+transaction sum to `20,971,520` bytes before adding it to the block counter. CPI and
+non-System instructions do not add a static allocation estimate.
 
 [SOL-BLK-0014] Replay **MUST** calculate and attribute every committed transaction's
 actual cost and statically requested allocation by the formulas above. It **MUST**
