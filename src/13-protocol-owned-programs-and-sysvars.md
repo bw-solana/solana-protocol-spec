@@ -202,8 +202,11 @@ ranges must remain within the Buffer data after byte 37. Deploy and upgrade vali
 resulting ELF under Section 12.8.5, copy program bytes into ProgramData after byte 45,
 set the deployment slot, and make the Program account executable. An upgrade or
 authority change requires the current authority; `SetAuthorityChecked` also requires the
-new authority. `ExtendProgram` adds at least 10,240 bytes unless fewer than 10,240 bytes
-remain before the 10-MiB account limit, and cannot exceed that limit.
+new authority. `ExtendProgram` rejects `additional_bytes == 0` with `InvalidInstructionData`, cannot
+exceed the 10-MiB (`10,485,760`-byte) account limit (`InvalidRealloc`), and requires
+`additional_bytes >= 10,240` unless `additional_bytes` equals the exact remaining
+headroom `10,485,760 - old_len` (rejecting any smaller nonzero extension with
+`InvalidArgument`).
 
 [SOL-PRG-0012] The Upgradeable BPF Loader **MUST** preserve the state tags, metadata
 offsets, PDA relationship, authority checks, minimum extension, deployment slot,
