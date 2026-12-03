@@ -530,9 +530,13 @@ using ABI v0 and v1 respectively, but direct management instructions return
 `UnsupportedProgramId` after the fixed loader charge in Section 12.8.8. The Upgradeable
 Loader alone accepts the management state machine in Section 13.3.2. CPI to the Native
 Loader, deprecated/current BPF loaders, or a precompile is forbidden. CPI to the
-Upgradeable Loader is permitted **only** for Upgrade, SetAuthority,
-SetAuthorityChecked, and Close; all other Upgradeable-Loader instructions are
-forbidden. A forbidden CPI raises the syscall error `ProgramNotSupported`, converted
+Upgradeable Loader is gated strictly by the first instruction-data byte: non-empty `data`
+with `data[0] in {3, 4, 5, 7}` (the low byte of Upgrade, SetAuthority, Close, and
+SetAuthorityChecked) passes the CPI gate; empty `data` or any other `data[0]` is
+forbidden. A payload with `data[0] in {3, 4, 5, 7}` that fails full 4-byte LE `u32`
+decoding (e.g., `[0x03]` or `[0x03, 0x01, 0x00, 0x00]`) therefore enters the Upgradeable
+Loader, incurs its fixed `2,370`-CU charge, and fails with `InvalidInstructionData`. A
+forbidden CPI raises the syscall error `ProgramNotSupported`, converted
 to `InstructionError::ProgramFailedToComplete` on exit from the invoking SBF program,
 before nested execution. It retains compute already consumed, including CPI entry
 and argument-translation charges, rather than depleting the meter. A permitted CPI
