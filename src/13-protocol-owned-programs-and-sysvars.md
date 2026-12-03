@@ -193,7 +193,7 @@ Management instruction data is another Section 5.3 fixed-integer enum:
 | Upgrade | `0` ProgramData `W`; `1` Program `W`; `2` Buffer `W`; `3` spill `W`; `4` Rent; `5` Clock; `6` authority `S` | Require matching Program/ProgramData, a deployment slot older than Clock slot, and matching Buffer and ProgramData authority; verify the Buffer ELF, replace ProgramData bytes and slot, zero the unused suffix, retain exactly its rent-exempt lamports, send the excess combined ProgramData/Buffer lamports to spill, and truncate/drain Buffer. |
 | SetAuthority | `0` Buffer or ProgramData `W`; `1` current authority `S`; optional `2` new authority | Require the stored present authority to match account 1. Buffer requires account 2; ProgramData may omit it to become immutable. Store the selected authority without changing deployment slot or bytes. |
 | Close | `0` Loader-owned state `W`; `1` recipient `W`; optional `2` authority `S`; optional `3` associated Program `W` | Require accounts 0 and 1 distinct. Uninitialized closes without authority. Buffer requires matching authority. ProgramData additionally requires account 3 to point to account 0, a deployment slot older than Clock slot, and matching authority; close ProgramData and make the associated Program unavailable to `ResolveProgram`. Transfer all lamports to account 1 and logically delete account 0 by setting its lamports to zero. |
-| ExtendProgram | `0` ProgramData `W`; `1` Program `W`; optional `2` System; optional `3` payer `W,S` | Require matching Program/ProgramData and present upgrade authority. Increase ProgramData length by the payload amount, subject to the 10-KiB/minimum and 10-MiB limits; if its balance is short, transfer the exact rent-exemption shortfall from payer through System. |
+| ExtendProgram | `0` ProgramData `W`; `1` Program `W`; optional `2` System; optional `3` payer `W,S` | Require matching Program/ProgramData, `ProgramData.slot != Clock slot` (same-slot cooldown returns `InvalidArgument`), and present upgrade authority. Increase ProgramData length by the payload amount, subject to the 10-KiB/minimum and 10-MiB limits; if its balance is short, transfer the exact rent-exemption shortfall from payer through System; re-verify the stored ELF in deployment mode, update `ProgramData.slot` to Clock slot, and apply `d+1` delayed visibility. |
 | SetAuthorityChecked | `0` Buffer or ProgramData `W`; `1` current authority `S`; `2` new authority `S` | Require both signatures and the matching present authority; store `Some(account2)` without changing slot or bytes. |
 
 ProgramData is derived from the Program address by the Section 5.5 PDA algorithm with
@@ -207,9 +207,9 @@ remain before the 10-MiB account limit, and cannot exceed that limit.
 
 [SOL-PRG-0012] The Upgradeable BPF Loader **MUST** preserve the state tags, metadata
 offsets, PDA relationship, authority checks, minimum extension, deployment slot,
-executable transition, and bank-visible program bytes above. A successful deploy or
-upgrade at slot `d` **MUST** set effective slot `d+1`; the new bytes are unavailable for
-invocation in `d` and become resolvable in the child slot.
+executable transition, and bank-visible program bytes above. A successful deploy,
+upgrade, or `ExtendProgram` at slot `d` **MUST** set effective slot `d+1`; the program
+is unavailable for invocation in `d` and becomes resolvable in the child slot.
 
 ### 13.3.3 Vote program
 
