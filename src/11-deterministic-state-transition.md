@@ -160,9 +160,11 @@ instruction.
 **MUST** preserve one account value containing both the nonce advancement and the fee
 deduction, not two order-dependent overwrites.
 
-[SOL-STA-0016] A valid durable-nonce transaction **MUST** advance the nonce to the
-bank-derived next durable nonce before instruction execution, and failed execution or
-fee-only loading failure **MUST NOT** roll that advancement back.
+[SOL-STA-0016] A valid durable-nonce transaction **MUST** stage the nonce advancement to
+the bank-derived next durable nonce in rollback state without mutating the live loaded
+nonce account entering Phase 10 (so instruction 0 `AdvanceNonceAccount` observes the
+pre-advancement nonce), and **MUST** commit that staged rollback advancement on failed
+execution or fee-only loading failure.
 
 [SOL-STA-0017] Top-level instructions **MUST** execute in message order and processing
 **MUST** stop at the first instruction error.
