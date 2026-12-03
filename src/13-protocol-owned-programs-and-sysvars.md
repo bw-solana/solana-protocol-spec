@@ -167,7 +167,11 @@ following program bytes.
 Section 7.7.1 defines the implicit ProgramData loading charge, including the metadata
 size floor and its treatment of missing accounts. It does not change these layouts.
 
-Management instruction data is another Section 5.3 fixed-integer enum:
+Management instruction data is another Section 5.3 fixed-integer enum decoded with a
+`1,232`-byte deserialization cap: trailing bytes after a complete variant (including
+beyond byte `1,232`) are ignored, but any variant whose decoded fields require more than
+`1,232` bytes (e.g., `Write` with `byte_count >= 1,217`) fails decoding with
+`InvalidInstructionData`:
 
 **Normative table.**
 
