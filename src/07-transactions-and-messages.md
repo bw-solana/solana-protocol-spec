@@ -406,8 +406,9 @@ synthesize the instructions sysvar rather than read a persistent instructions-sy
 account.
 
 [SOL-TXN-0028] The loaded-data meter **MUST** apply the byte-exact algorithm below;
-exceeding the transaction's loaded-account-data limit **MUST** stop loading with
-`TransactionError::MaxLoadedAccountsDataSizeExceeded`.
+exceeding the transaction's loaded-account-data limit, or failing instructions-sysvar
+start-offset encoding at its `K`-order position (Section 13.6), **MUST** stop loading
+with `TransactionError::MaxLoadedAccountsDataSizeExceeded`.
 
 [SOL-TXN-0029] A top-level program account **MUST** exist and be owned by an active
 native or SBF loader accepted by the protocol configuration. The account's legacy
@@ -444,7 +445,7 @@ Otherwise set `total=total+item` and fail when `total > limit`; equality succeed
 | 3 | Remaining resolved keys in `K` order | for each existing nonzero-lamport account, `64 + data_length` bytes |
 | immediately after its Program key | Implicit upgradeable-loader-v3 ProgramData address, absent from `K` and not already charged through another Program | `64 + max(45, D)` bytes, where `D` is the current bank account's data length if it exists with nonzero lamports, otherwise `0` |
 | ordinary key in `K` | Missing or zero-lamport account synthesized as default | `0` bytes; the implicit ProgramData charge is a separate case |
-| instructions sysvar | Synthesized account | `0` bytes |
+| instructions sysvar | Synthesized account | `0` bytes; aborts loading here with `MaxLoadedAccountsDataSizeExceeded` (retaining `total` accumulated so far) if any instruction's serialized start offset exceeds `65,535` (Section 13.6) |
 | builtin/native program account named in `K` | Ordinary existing account | `64 + data_length` bytes; no additional cache or executable charge |
 | loaded ALT address | Target account | no address-only charge; its target account is charged by the ordinary `K` rule |
 | any synthesized sysvar other than instructions | Ordinary account if present in `K` | `64 + data_length` bytes; synthesis itself has no extra charge |
