@@ -135,13 +135,20 @@ success only the owner changes.
 | `5` | `AddressWithSeedMismatch` | `SHA256(base \|\| seed \|\| owner)` differs from the addressed account |
 | `6` | `NonceNoRecentBlockhashes` | nonce initialization/advance lacks the required recent-blockhash state |
 | `7` | `NonceBlockhashNotExpired` | the stored durable nonce is still the bank's next durable nonce |
-| `8` | `NonceUnexpectedBlockhashValue` | the supplied/stored nonce does not match the transaction marker |
+| `8` | `NonceUnexpectedBlockhashValue` | unused in epoch `E` (never emitted by the System Program) |
 
-Instruction decode precedes account-list lookup. Thereafter the System Program checks
-account count and signer privilege in listed-account order, address/seed derivation,
-ownership and state, data length/allocation, then balances. A named custom error takes
-precedence at its predicate; otherwise the exact standard `InstructionError` in Section
-12.7 applies.
+Instruction decode precedes account-list lookup. Check ordering is instruction-specific
+rather than uniformly signers-first: `CreateAccount` checks destination `lamports > 0`
+(`Custom(0)`) before any signer check and runs destination `allocate` / `assign` before
+checking the `from` funding signer (likewise `CreateAccountAllowPrefund` allocates
+before funding from `from`); `CreateAccountWithSeed`, `AllocateWithSeed`, and
+`AssignWithSeed` check address/seed derivation before signer checks; and
+`WithdrawNonceAccount` checks nonce state, balance (`InsufficientFunds`), and expiry
+(`Custom(7)`) before checking the authority signer. All five nonce instructions
+(`4`, `5`, `6`, `7`, `12`) explicitly reject a readonly nonce account with
+`InstructionError::InvalidArgument` (rather than `ReadonlyDataModified` or
+`ReadonlyLamportChange`). A named custom error takes precedence at its predicate;
+otherwise the exact standard `InstructionError` in Section 12.7 applies.
 
 [SOL-PRG-0011] The System program **MUST** decode the table above, enforce the listed
 signer and writable privileges, use checked lamport arithmetic, and perform allocation,
