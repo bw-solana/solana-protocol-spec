@@ -467,10 +467,15 @@ the behavioral side effects in Appendix C and Section 17.4 are applied in that s
 before transactions.
 
 The sole Feature instruction is byte `00`, RevokePendingActivation, with feature account
-0 `W,S`, incinerator account 1 `W`, and System Program account 2 readonly. Require
-Feature ownership and a decodable pending state; an active state returns `Custom(0)`
-(`FeatureAlreadyActivated`). On success transfer all lamports to the incinerator, resize
-the feature account to zero, and assign it to the System Program. Revocation after
+0 `W,S`, incinerator account 1 `W`, an arbitrary third account at index 2 (Core-BPF
+Feature Gate v0.0.1 requires `accounts.len() >= 3` but does not check `accounts[2]`'s
+key or writability), and the System Program present at any instruction account index
+(resolved during CPI). Require Feature ownership and a decodable pending state;
+unlike Section 17.1's `len >= 9` bank-scan rule, Core-BPF Feature Gate v0.0.1 accepts
+any `data_len >= 1` tag-0 (`data[0] == 0`) account as pending (including `1..=8`-byte
+accounts), while an active tag-1 state (`data_len >= 9`, `data[0] == 1`) returns
+`Custom(0)` (`FeatureAlreadyActivated`). On success transfer all lamports to the
+incinerator, resize the feature account to zero, and assign it to the System Program. Revocation after
 activation cannot undo a rule. A Core-BPF migration changes only execution form; it
 neither activates nor revokes any Feature account.
 
