@@ -102,7 +102,7 @@ instruction-data bytes after a complete variant.
 | `6` | InitializeNonceAccount | `authority[32]` | `0` nonce writable; `1` RecentBlockhashes; `2` Rent |
 | `7` | AuthorizeNonceAccount | `new_authority[32]` | `0` nonce writable; `1` current-authority signer |
 | `8` | Allocate | `space:u64` | `0` allocated writable signer |
-| `9` | AllocateWithSeed | `base[32], seed:string, space:u64, owner[32]` | `0` allocated writable; the named base must be an instruction signer |
+| `9` | AllocateWithSeed | `base[32], seed:string, space:u64, owner[32]` | `0` allocated and assigned writable; the named base must be an instruction signer |
 | `10` | AssignWithSeed | `base[32], seed:string, owner[32]` | `0` assigned account (writable required only when the owner changes); the named base must be an instruction signer when the owner changes |
 | `11` | TransferWithSeed | `lamports:u64, from_seed:string, from_owner[32]` | `0` funding writable; `1` base signer; `2` recipient writable |
 | `12` | UpgradeNonceAccount | empty | `0` nonce writable |
@@ -110,7 +110,9 @@ instruction-data bytes after a complete variant.
 
 For a seed-derived address, compute `SHA256(base[32] || seed_bytes || owner[32])`; the
 result must equal the address being allocated, assigned, created, or debited. Allocation
-requires a system-owned account with empty data and `space <= 10,485,760`; a lamport
+requires a system-owned account with empty data and `space <= 10,485,760`;
+`AllocateWithSeed` additionally assigns the account's owner to `owner` (performing
+allocation followed by owner assignment, even when `space == 0`). A lamport
 transfer may debit only a system-owned account with empty data. CreateAccount
 additionally requires the destination balance to be zero.
 CreateAccountAllowPrefund omits only that zero-balance condition; all allocation,
