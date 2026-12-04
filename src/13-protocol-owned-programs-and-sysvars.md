@@ -504,7 +504,7 @@ addresses), `3` Deactivate, and `4` Close. State is `u32` tag `0` Uninitialized 
 
 | Instruction | Ordered accounts and exact transition |
 |---|---|
-| Create | table `W`; authority; payer `W,S`; System. `recent_slot` must occur in SlotHashes and table must equal PDA(`authority\|\|LE(recent_slot,8)`, bump). If already ALT-owned, succeed idempotently. Otherwise fund to `max(1,rent_minimum(56))`, allocate 56, assign ALT owner, and store active metadata with authority. |
+| Create | table (`W` unless idempotent); authority; payer (`S`, `W` if funding); System (account 3 required only when creating). Check payer signer, `recent_slot` in SlotHashes, and table equal to PDA(`authority\|\|LE(recent_slot,8)`, bump) (`Custom(1)` on invalid/on-curve seeds). If already ALT-owned, return `Ok(())` idempotently without checking table/payer writability or account 3. Otherwise fund to `max(1,rent_minimum(56))`, pop account 3, System-allocate 56 (failing with System `Custom(0)` if already allocated), System-assign ALT owner, and store active metadata with authority. |
 | Extend | table `W`; authority `S`; optional payer `W,S` and System when more rent is required. Require owner, present matching authority, active state, at least one new key, and total `<=256`. On the first extension in a slot, store the old `N` as start index; append keys and fund new rent minimum. |
 | Freeze | table `W`; authority `S`. Require present matching authority, active state, and `N>0`; set authority absent. A frozen table is immutable and cannot close. |
 | Deactivate | table `W`; authority `S`. Require present matching authority and active state; set deactivation slot to current Clock slot. |
@@ -515,10 +515,17 @@ slot or occurs in SlotHashes. It becomes deactivated when that slot is absent. F
 lookup in current slot `s`, if `s == last_extended_slot`, only indices below
 `last_extended_slot_start_index` are visible; otherwise all `N` are visible. Invalid
 state/owner/index map to the four exact transaction errors in Section 7.8 during message
-loading. Program-instruction failures use `InvalidAccountOwner`,
-`MissingRequiredSignature`, `Immutable`, `IncorrectAuthority`,
-`AccountAlreadyInitialized`, `InvalidArgument`, or `InvalidInstructionData` in the
-predicate order shown above.
+loading. Core-BPF ALT v3.0.0 instruction failures use `NotEnoughAccountKeys`,
+`InvalidAccountOwner`, `MissingRequiredSignature`, `UninitializedAccount`,
+`InvalidAccountData`, `Immutable`, `IncorrectAuthority`, `InvalidArgument`,
+`InvalidInstructionData`, `ArithmeticOverflow`, `UnsupportedSysvar`, `Custom(1)`
+(invalid/on-curve PDA seeds on `Create`), `Custom(10)` (readonly `table` on `Extend` or
+`Close`, preempting Section 12.7's `ReadonlyDataModified`), `Custom(11)` (readonly
+`recipient` on `Close`, preempting `ReadonlyLamportChange`), and forwarded System CPI
+errors (such as `Custom(0)` on `Create` allocate); `AccountAlreadyInitialized` is never
+emitted. On `Extend`, a full table (`N >= 256`) returns `InvalidArgument` before empty or
+overflowing `new_addresses` (`InvalidInstructionData`) and before the readonly check
+(`Custom(10)`); on `Freeze`, an empty table (`N == 0`) returns `InvalidInstructionData`.
 
 ### 13.3.8 Native Loader and BPF loader execution
 
