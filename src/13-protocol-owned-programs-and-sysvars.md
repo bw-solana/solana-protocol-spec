@@ -450,7 +450,7 @@ and replaces the account prefix; there is no instruction discriminant.
 | 1 | Decode incoming key list; malformed input is `InvalidInstructionData`. |
 | 2 | Account 0 must be Config-owned (`InvalidAccountOwner`) and current key prefix must decode (`InvalidAccountData`). |
 | 3 | If the current signer list is empty, account 0 must sign (`MissingRequiredSignature`). |
-| 4 | Visit incoming signer records in order. For each signer other than account 0, consume the next instruction account and require the same key and signer privilege; account-0 records require account 0 to sign. On an initialized config, every incoming signer must occur in the current signer set. First failure is `MissingRequiredSignature`. |
+| 4 | Maintain `counter = 0` and visit incoming `is_signer == true` records in order. For each record, unconditionally increment `counter += 1` first (advancing past one instruction-account slot even when `signer == accounts[0].key`). If `signer == accounts[0].key`, require `accounts[0]` to sign and skip the initialized current-signer-set membership check; otherwise require `accounts[counter]` to exist with the same key and signer privilege and, on an initialized config, to occur in the current signer set. First failure is `MissingRequiredSignature`. |
 | 5 | Duplicate `(key,is_signer)` records are `InvalidArgument`. If the number of current signer records exceeds the number supplied, return `MissingRequiredSignature`. |
 | 6 | If account data length is smaller than instruction-data length, return `InvalidInstructionData`; otherwise copy the complete instruction bytes to offset zero and leave the remaining account bytes unchanged. |
 
