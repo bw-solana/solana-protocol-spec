@@ -831,10 +831,10 @@ host-structure padding. The exact data grammars are:
 | EpochSchedule | `slots_per_epoch:u64`, `leader_schedule_slot_offset:u64`, `warmup:u8 Boolean`, `first_normal_epoch:u64`, `first_normal_slot:u64`; exactly 33 bytes |
 | EpochRewards | `distribution_starting_block_height:u64`, `num_partitions:u64`, `parent_blockhash[32]`, `total_points:u128`, `total_rewards:u64`, `distributed_rewards:u64`, `active:u8 Boolean`; exactly 81 bytes |
 | LastRestartSlot | `last_restart_slot:u64`; exactly 8 bytes |
-| RecentBlockhashes | `u64` count, at most 150 records of `blockhash[32], lamports_per_signature:u64` in newest-to-oldest order |
+| RecentBlockhashes | `u64` count, at most 150 records of `blockhash[32], lamports_per_signature:u64` in newest-to-oldest order, zero-padded to fixed capacity 6,008 bytes |
 | Rent | `lamports_per_byte:u64`, eight threshold bytes, `burn_percent:u8`; exactly 17 bytes |
-| SlotHashes | `u64` count, at most 512 records of `slot:u64, hash[32]` in descending slot order |
-| StakeHistory | `u64` count, at most 512 records of `epoch:u64, effective:u64, activating:u64, deactivating:u64` in descending epoch order |
+| SlotHashes | `u64` count, at most 512 records of `slot:u64, hash[32]` in descending slot order, zero-padded to fixed capacity 20,488 bytes |
+| StakeHistory | `u64` count, at most 512 records of `epoch:u64, effective:u64, activating:u64, deactivating:u64` in descending epoch order, zero-padded to fixed capacity 16,392 bytes |
 | SlotHistory | option tag `1`, block count `LE(16384,8)`, 16,384 `u64` little-endian blocks, bit length `LE(1048576,8)`, then `next_slot:u64`; exactly 131,097 bytes |
 
 SlotHistory bit `i` is the least-significant-bit-first bit `(i mod 64)` in block
