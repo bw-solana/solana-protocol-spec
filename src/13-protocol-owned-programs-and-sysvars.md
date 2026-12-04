@@ -447,7 +447,7 @@ and replaces the account prefix; there is no instruction discriminant.
 
 | Step | Rule / exact error |
 |---:|---|
-| 1 | Decode incoming key list; malformed input is `InvalidInstructionData`. |
+| 1 | Decode incoming key list with `N <= 37` (Core-BPF Config v3.0.0 checks `input[0] < 38`; `N >= 38` or malformed input is `InvalidInstructionData`, while total instruction data `> 1,232` bytes with `N <= 37` is accepted). |
 | 2 | Account 0 must be Config-owned (`InvalidAccountOwner`) and current key prefix must decode (`InvalidAccountData`). |
 | 3 | If the current signer list is empty, account 0 must sign (`MissingRequiredSignature`). |
 | 4 | Visit incoming signer records in order. For each signer other than account 0, consume the next instruction account and require the same key and signer privilege; account-0 records require account 0 to sign. On an initialized config, every incoming signer must occur in the current signer set. First failure is `MissingRequiredSignature`. |
