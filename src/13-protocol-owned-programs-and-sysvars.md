@@ -986,9 +986,12 @@ to this reserved set, including its precedence over the invoked-program loader
 exception. Section 7.3 is authoritative for the demotion phase, unchanged message
 header, lock privileges, requested/effective cost distinction, and fee behavior.
 
-[SOL-PRG-0025] At freeze, a present incinerator account **MUST** be replaced with the
-default account and its lamports **MUST** be removed from capitalization before the
-accounts commitment and bank hash are finalized.
+[SOL-PRG-0025] In transaction Phase-11 post-execution rent-state validation
+(Section 7.8), the incinerator account (`1nc1nerator11111111111111111111111111111111`)
+**MUST** be unconditionally exempt from `InsufficientFundsForRent` (Phase-8 fee-payer
+rent validation is not exempt). At freeze, a present incinerator account **MUST** be
+replaced with the default account and its lamports **MUST** be removed from
+capitalization before the accounts commitment and bank hash are finalized.
 
 [SOL-PRG-0026] Lamports sent to the incinerator after its processing point **MUST NOT**
 be retroactively burned in an earlier bank.
