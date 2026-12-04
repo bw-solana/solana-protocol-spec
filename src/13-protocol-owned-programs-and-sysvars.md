@@ -108,8 +108,12 @@ instruction-data bytes after a complete variant.
 | `12` | UpgradeNonceAccount | empty | `0` nonce writable |
 | `13` | CreateAccountAllowPrefund | `lamports:u64, space:u64, owner[32]` | `0` new writable signer; if lamports is nonzero, `1` funding writable signer |
 
-For a seed-derived address, compute `SHA256(base[32] || seed_bytes || owner[32])`; the
-result must equal the address being allocated, assigned, created, or debited. Allocation
+For a seed-derived address (`CreateAccountWithSeed`, `AllocateWithSeed`,
+`AssignWithSeed`, `TransferWithSeed`), reject `seed_bytes.len() > 32` with `Custom(0)`
+(`PubkeyError::MaxSeedLengthExceeded`), reject `owner[11..32] == b"ProgramDerivedAddress"`
+with `Custom(2)` (`PubkeyError::IllegalOwner`), and otherwise compute
+`SHA256(base[32] || seed_bytes || owner[32])`; the result must equal the address being
+allocated, assigned, created, or debited (`Custom(5)` on mismatch). Allocation
 requires a system-owned account with empty data and `space <= 10,485,760`; a lamport
 transfer may debit only a system-owned account with empty data. CreateAccount
 additionally requires the destination balance to be zero.
@@ -128,11 +132,11 @@ success only the owner changes.
 
 | Value | Exact custom error | First applicable cause |
 |---:|---|---|
-| `0` | `AccountAlreadyInUse` | a create destination is already allocated or otherwise in use |
+| `0` | `AccountAlreadyInUse` / `PubkeyError::MaxSeedLengthExceeded` | a create destination is already allocated or otherwise in use, or a `*WithSeed` seed exceeds 32 bytes (mapped from `PubkeyError` `0`) |
 | `1` | `ResultWithNegativeLamports` | a checked debit would make the source balance negative |
-| `2` | `InvalidProgramId` | debit ownership or derived owner is not permitted |
+| `2` | `InvalidProgramId` / `PubkeyError::IllegalOwner` | debit ownership or a `*WithSeed` owner ending in `b"ProgramDerivedAddress"` (mapped from `PubkeyError` `2`) |
 | `3` | `InvalidAccountDataLength` | allocation length or existing data length violates the selected instruction |
-| `4` | `MaxSeedLengthExceeded` | a seed exceeds 32 bytes |
+| `4` | `MaxSeedLengthExceeded` | unused in epoch `E` (`*WithSeed` casts `PubkeyError::MaxSeedLengthExceeded` to `Custom(0)`, not `Custom(4)`) |
 | `5` | `AddressWithSeedMismatch` | `SHA256(base \|\| seed \|\| owner)` differs from the addressed account |
 | `6` | `NonceNoRecentBlockhashes` | nonce initialization/advance lacks the required recent-blockhash state |
 | `7` | `NonceBlockhashNotExpired` | the stored durable nonce is still the bank's next durable nonce |
