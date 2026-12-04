@@ -110,7 +110,10 @@ instruction-data bytes after a complete variant.
 For a seed-derived address, compute `SHA256(base[32] || seed_bytes || owner[32])`; the
 result must equal the address being allocated, assigned, created, or debited. Allocation
 requires a system-owned account with empty data and `space <= 10,485,760`; a lamport
-transfer may debit only a system-owned account with empty data. CreateAccount
+transfer requires `from` to have empty data (otherwise
+`InstructionError::InvalidArgument`, even when `lamports == 0`), rejects `lamports > 0`
+from a non-system-owned `from` with `InstructionError::ExternalAccountLamportSpend`, and
+allows `lamports == 0` from a non-system-owned empty-data account. CreateAccount
 additionally requires the destination balance to be zero.
 CreateAccountAllowPrefund omits only that zero-balance condition; all allocation,
 signer, derivation, funding, and assignment checks remain.
@@ -129,8 +132,8 @@ success only the owner changes.
 |---:|---|---|
 | `0` | `AccountAlreadyInUse` | a create destination is already allocated or otherwise in use |
 | `1` | `ResultWithNegativeLamports` | a checked debit would make the source balance negative |
-| `2` | `InvalidProgramId` | debit ownership or derived owner is not permitted |
-| `3` | `InvalidAccountDataLength` | allocation length or existing data length violates the selected instruction |
+| `2` | `InvalidProgramId` | derived owner is not permitted (nonzero non-system transfer debits return `ExternalAccountLamportSpend`, not `Custom(2)`) |
+| `3` | `InvalidAccountDataLength` | requested allocation `space` exceeds `10,485,760` bytes (non-empty `from.data` on transfer returns `InvalidArgument`, not `Custom(3)`) |
 | `4` | `MaxSeedLengthExceeded` | a seed exceeds 32 bytes |
 | `5` | `AddressWithSeedMismatch` | `SHA256(base \|\| seed \|\| owner)` differs from the addressed account |
 | `6` | `NonceNoRecentBlockhashes` | nonce initialization/advance lacks the required recent-blockhash state |
