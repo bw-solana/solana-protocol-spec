@@ -539,8 +539,12 @@ Each partition adds both successfully credited and deterministically discarded
 stake-reward lamports to `distributed_rewards`. Successfully credited commission and
 stake rewards increase capitalization, except amounts deposited to the incinerator,
 which are burned. Overflowed or otherwise uncreditable rewards are not minted. After
-partition `B-1`, set `active = false` and burn any remaining amount above the sysvar's
-rent-exempt reserve. Integer-floor residue is never minted.
+partition `B-1`, set `active = false`. When `block_revenue_sharing` (SIMD-0123) is
+inactive (as at epoch `E = 1095`), preserve the sysvar account's existing lamport
+balance (subject to the normal rent-exempt minimum floor in Section 13.4) rather than
+burning any surplus above its rent-exempt reserve; only when `block_revenue_sharing` is
+active does deactivation reset the balance to the rent-exempt minimum and burn the
+surplus from capitalization. Integer-floor residue is never minted.
 
 [SOL-EPO-0019] The EpochRewards sysvar **MUST** be initialized, advanced, and made
 inactive with the field values and phases above. The inflation-derived capitalization
