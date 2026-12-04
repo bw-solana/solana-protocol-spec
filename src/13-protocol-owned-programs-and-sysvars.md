@@ -97,10 +97,10 @@ instruction-data bytes after a complete variant.
 | `1` | Assign | `owner[32]` | `0` assigned account; writable and signer are required only when the owner changes |
 | `2` | Transfer | `lamports:u64` | `0` funding writable signer; `1` recipient writable |
 | `3` | CreateAccountWithSeed | `base[32], seed:string, lamports:u64, space:u64, owner[32]` | `0` funding writable signer; `1` created writable; the named base must be an instruction signer |
-| `4` | AdvanceNonceAccount | empty | `0` nonce writable; `1` RecentBlockhashes; `2` nonce-authority signer |
-| `5` | WithdrawNonceAccount | `lamports:u64` | `0` nonce writable; `1` recipient writable; `2` RecentBlockhashes; `3` Rent; `4` authority signer |
+| `4` | AdvanceNonceAccount | empty | `0` nonce writable; `1` RecentBlockhashes; nonce authority must appear as any instruction signer (no fixed index) |
+| `5` | WithdrawNonceAccount | `lamports:u64` | `0` nonce writable; `1` recipient writable; `2` RecentBlockhashes; `3` Rent; nonce authority (or account `0` itself when nonce state is `Uninitialized`) must appear as any instruction signer (no fixed index) |
 | `6` | InitializeNonceAccount | `authority[32]` | `0` nonce writable; `1` RecentBlockhashes; `2` Rent |
-| `7` | AuthorizeNonceAccount | `new_authority[32]` | `0` nonce writable; `1` current-authority signer |
+| `7` | AuthorizeNonceAccount | `new_authority[32]` | `0` nonce writable; current nonce authority must appear as any instruction signer (no fixed index) |
 | `8` | Allocate | `space:u64` | `0` allocated writable signer |
 | `9` | AllocateWithSeed | `base[32], seed:string, space:u64, owner[32]` | `0` allocated writable; the named base must be an instruction signer |
 | `10` | AssignWithSeed | `base[32], seed:string, owner[32]` | `0` assigned account (writable required only when the owner changes); the named base must be an instruction signer when the owner changes |
