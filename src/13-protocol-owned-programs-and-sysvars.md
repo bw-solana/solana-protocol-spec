@@ -993,10 +993,13 @@ accounts commitment and bank hash are finalized.
 [SOL-PRG-0026] Lamports sent to the incinerator after its processing point **MUST NOT**
 be retroactively burned in an earlier bank.
 
-[SOL-PRG-0027] A transaction that attempts a state change through a demoted reserved
-account **MUST** fail at instruction validation with the applicable
-`ReadonlyLamportChange` or `ReadonlyDataModified`; the message is not rejected merely
-for having requested that reserved key writable.
+[SOL-PRG-0027] A demoted reserved account **MUST** be treated as an ordinary read-only
+account (`is_writable = false`) without altering instruction or Section 12.7 error
+precedence: an attempted state change **MUST** fail with the applicable `InstructionError`
+for that mutation path (such as `ReadonlyLamportChange`, `ReadonlyDataModified`,
+`ExternalAccountLamportSpend`, `ModifiedProgramId`, `PrivilegeEscalation`,
+`InvalidRealloc`, or a program-level error like `InvalidArgument`); the message is not
+rejected merely for having requested that reserved key writable.
 
 [SOL-PRG-0028] A Core-BPF program **MUST** execute the authenticated deployed bytes
 selected by `ResolveProgram`; prose in this chapter is not authority to substitute a
