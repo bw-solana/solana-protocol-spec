@@ -544,7 +544,7 @@ the execution path has used them.
 | `InvalidAddressLookupTableData` | phase 3 | `P0` admission; `BF` replay |
 | `InvalidAddressLookupTableIndex` | phase 3 | `P0` admission; `BF` replay |
 | `DuplicateInstruction(i)` | phase 5 first repeated singleton setting at index `i` | `P0` admission; `BF` replay |
-| `InsufficientFundsForRent{account_index}` | phase 8 fee-payer rent check, index `0`; otherwise phase 11, lowest failing account index | phase 8: `P0` admission and `BF` replay, no fee or nonce advancement commits; phase 11: `P2` |
+| `InsufficientFundsForRent{account_index}` | phase 8 fee-payer rent check, index `0` (incinerator not exempt); otherwise phase 11, lowest failing account index (excluding the incinerator `1nc1nerator11111111111111111111111111111111`, which is unconditionally exempt in phase 11) | phase 8: `P0` admission and `BF` replay, no fee or nonce advancement commits; phase 11: `P2` |
 | `MaxLoadedAccountsDataSizeExceeded` | phase 9 meter order | `P1` |
 | `InvalidLoadedAccountsDataSizeLimit` | phase 5 | `P0` admission; `BF` replay |
 | `UnbalancedTransaction` | phase 11 aggregate lamport check | `P2` |
