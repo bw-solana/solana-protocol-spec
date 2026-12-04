@@ -476,10 +476,12 @@ neither activates nor revokes any Feature account.
 
 ### 13.3.7 Address Lookup Table Program
 
-Lookup-table instruction data is `FIXINT-LE`: `u32` discriminants `0` Create
-(`recent_slot:u64,bump:u8`), `1` Freeze, `2` Extend (`count:u64` then that many 32-byte
-addresses), `3` Deactivate, and `4` Close. State is `u32` tag `0` Uninitialized or tag
-`1` LookupTable followed by the metadata below.
+Lookup-table instruction data is `FIXINT-LE` decoded with a 1,232-byte decoded-byte
+limit (trailing bytes beyond the decoded instruction are ignored): `u32` discriminants
+`0` Create (`recent_slot:u64,bump:u8`), `1` Freeze, `2` Extend (`count:u64` then that
+many 32-byte addresses; `count > 38` exceeds 1,232 decoded bytes and returns
+`InvalidInstructionData`), `3` Deactivate, and `4` Close. State is `u32` tag `0`
+Uninitialized or tag `1` LookupTable followed by the metadata below.
 
 **Normative table. Lookup-table account bytes.**
 
@@ -499,7 +501,7 @@ addresses), `3` Deactivate, and `4` Close. State is `u32` tag `0` Uninitialized 
 | Instruction | Ordered accounts and exact transition |
 |---|---|
 | Create | table `W`; authority; payer `W,S`; System. `recent_slot` must occur in SlotHashes and table must equal PDA(`authority\|\|LE(recent_slot,8)`, bump). If already ALT-owned, succeed idempotently. Otherwise fund to `max(1,rent_minimum(56))`, allocate 56, assign ALT owner, and store active metadata with authority. |
-| Extend | table `W`; authority `S`; optional payer `W,S` and System when more rent is required. Require owner, present matching authority, active state, at least one new key, and total `<=256`. On the first extension in a slot, store the old `N` as start index; append keys and fund new rent minimum. |
+| Extend | table `W`; authority `S`; optional payer `W,S` and System when more rent is required. Require owner, present matching authority, active state, `1 <= count <= 38` (1,232-byte decoded instruction cap; `count > 38` fails at decode with `InvalidInstructionData`), and total `<=256`. On the first extension in a slot, store the old `N` as start index; append keys and fund new rent minimum. |
 | Freeze | table `W`; authority `S`. Require present matching authority, active state, and `N>0`; set authority absent. A frozen table is immutable and cannot close. |
 | Deactivate | table `W`; authority `S`. Require present matching authority and active state; set deactivation slot to current Clock slot. |
 | Close | table `W`; authority `S`; recipient `W`. Require distinct table/recipient, present matching authority, and deactivation slot absent from SlotHashes and unequal current slot. Transfer all lamports, set table data length and lamports to zero. |
