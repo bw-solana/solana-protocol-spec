@@ -69,12 +69,11 @@ signature-count field. The header's `required_signature_count` determines their 
 | 7 | static account keys | `address_count` consecutive 32-byte keys |
 | 8 | configuration values | fields selected by the mask, in increasing bit order |
 | 9 | instruction headers | `instruction_count` records, four bytes each |
-| 10 | instruction account indices | concatenated records in instruction order |
-| 11 | instruction data | concatenated records in instruction order |
-| 12 | signatures | `required_signature_count` consecutive 64-byte signatures |
+| 10 | instruction payloads | `instruction_count` interleaved records in instruction order, each `account_index_count` account-index bytes immediately followed by `instruction_data_length` data bytes |
+| 11 | signatures | `required_signature_count` consecutive 64-byte signatures |
 
 The signed message is every byte from the `0x81` version byte through the final byte of
-the concatenated instruction data. Signatures are not included in the signed message.
+the instruction payloads. Signatures are not included in the signed message.
 
 **Normative table. Version-1 configuration mask.**
 
@@ -97,9 +96,10 @@ both be clear. Bits 5 through 31 are invalid.
 | `1` | account-index count | `u8` |
 | `2` | instruction-data length | `u16` little-endian |
 
-For each instruction, the declared account indices occur in the shared account-index
-region and the declared data bytes occur in the shared data region. Both regions
-preserve instruction order.
+After all instruction headers, the instruction payloads are interleaved per instruction
+in instruction order: for each instruction `j`, its `account_index_count` account-index
+bytes occur immediately before its `instruction_data_length` data bytes
+(`[ix_0.accounts || ix_0.data || ix_1.accounts || ix_1.data || ...]`).
 
 **Normative table.**
 
