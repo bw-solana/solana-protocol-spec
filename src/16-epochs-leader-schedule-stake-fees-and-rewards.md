@@ -87,10 +87,23 @@ applicable algorithm; current account lamports or a later epoch's effective stak
 **MUST NOT** be substituted. Effective stake **MUST** use the epoch-565 rate transition
 and the activation/deactivation arithmetic below.
 
-For activation, begin with zero effective stake at `activation_epoch`. For each
-following epoch, using the preceding StakeHistory record, let `A` be the account's
-remaining activating stake, `CA` the cluster activating stake, `CE` cluster effective
-stake, and `r` the selected basis-point rate. Calculate:
+Given delegation `(stake, activation_epoch, deactivation_epoch)` and `target_epoch`,
+derive the `(effective, activating, deactivating)` triple (used by `StakeHistory` and
+Section 13.3.4) in two stages.
+
+First, compute pre-deactivation `(eff, act)` by checking these guards in exact order
+before consulting `StakeHistory`:
+
+1. If `activation_epoch == u64::MAX` (bootstrap delegation), `(eff, act) = (stake, 0)`.
+2. Else if `activation_epoch == deactivation_epoch`, `(eff, act) = (0, 0)`.
+3. Else if `target_epoch == activation_epoch`, `(eff, act) = (0, stake)`.
+4. Else if `target_epoch < activation_epoch`, `(eff, act) = (0, 0)`.
+5. Else look up `StakeHistory[activation_epoch]`: if absent, `(eff, act) = (stake, 0)`;
+   otherwise begin with `eff = 0` at `prev_epoch = activation_epoch` and, for each
+   following epoch `current_epoch = prev_epoch + 1`, using the preceding `StakeHistory`
+   record, let `A = stake - eff` be the account's remaining activating stake, `CA` the
+   cluster activating stake, `CE` cluster effective stake, and `r` the selected
+   basis-point rate. Calculate:
 
 **Normative algorithm.**
 
@@ -100,16 +113,25 @@ delta = min(A, max(1, allowance))
 ```
 
 If `A` is zero, stop. If `CA` is zero, stop without applying a delta. If `CE` is zero,
-`allowance = 0` and the one-lamport progress rule applies. Add `delta`, capped at
-delegated stake. Stop at the target or deactivation epoch, on missing later history, or
-when fully effective. Missing the initial activation record makes the delegation fully
-effective.
+`allowance = 0` and the one-lamport progress rule applies. Add `delta` to `eff`, capped
+at `stake`. Stop when `eff == stake`, `current_epoch >= target_epoch`,
+`current_epoch >= deactivation_epoch`, or the next `StakeHistory` record is absent.
+Return `(eff, act) = (eff, stake - eff)`.
 
-For deactivation, begin with the stake effective at `deactivation_epoch` and apply the
-same formula with `A` equal to remaining effective stake and `CA` equal to cluster
-deactivating stake; subtract `delta` saturating. Missing the initial deactivation record
-makes the delegation fully inactive. All products are saturating `u128`; the denominator
-is exact `u128`; division is integer floor. No floating-point operation is used.
+Second, derive the final `(effective, activating, deactivating)` triple from `(eff, act)`:
+
+- If `target_epoch < deactivation_epoch`, return `(eff, act, 0)`.
+- Else if `target_epoch == deactivation_epoch`, return `(eff, 0, eff)` (clearing
+  `activating` to zero while `deactivating` equals `effective`).
+- Else (`target_epoch > deactivation_epoch`), look up `StakeHistory[deactivation_epoch]`:
+  if absent, return `(0, 0, 0)`. Otherwise begin with `rem = eff` at
+  `prev_epoch = deactivation_epoch` and apply the same formula per following epoch with
+  `A = rem` and `CA` equal to cluster deactivating stake, subtracting `delta` saturating
+  (stopping when `rem == 0`, `CA == 0`, `current_epoch >= target_epoch`, or the next
+  `StakeHistory` record is absent), and return `(rem, 0, rem)`.
+
+All products are saturating `u128`; the denominator is exact `u128`; division is integer
+floor. No floating-point operation is used.
 
 ## 16.5 Fees
 
