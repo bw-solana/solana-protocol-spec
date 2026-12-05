@@ -523,7 +523,7 @@ the execution path has used them.
 | Exact variant | First-producing phase / precedence | Outcome |
 |---|---|---|
 | `AccountLoadedTwice` | phase 4, after `TooManyAccountLocks` | `P0` admission; `BF` replay |
-| `AccountNotFound` | phase 8 fee debit or phase 9 required debit account | `P0` admission and `BF` replay before deduction; `P1` after deduction |
+| `AccountNotFound` | phase 8 fee-payer lookup (phase 9 synthesizes absent ordinary accounts per SOL-TXN-0027) | `P0` admission; `BF` replay |
 | `ProgramAccountNotFound` | phase 9 first missing invoked program | `P1` |
 | `InsufficientFundsForFee` | phase 8 | `P0` admission; `BF` replay |
 | `InvalidAccountForFee` | phase 8 | `P0` admission; `BF` replay |
