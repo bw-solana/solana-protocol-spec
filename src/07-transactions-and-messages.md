@@ -530,12 +530,10 @@ the execution path has used them.
 | `AlreadyProcessed` | phase 7 | `P0` admission; `BF` replay |
 | `BlockhashNotFound` | phase 6 | `P0` admission; `BF` replay |
 | `InstructionError(i,e)` | phase 10 or post-instruction validation; exact `e` is Section 12.7 | `P2` |
-| `InvalidAccountIndex` | phase 1 static message check | `P0` admission; `BF` replay |
 | `SignatureFailure` | phase 2 | `P0` admission; `BF` replay |
 | `InvalidProgramForExecution` | phase 9 program-owner check | `P1` |
-| `SanitizeFailure` | phase 1 | `P0` admission; `BF` replay |
+| `SanitizeFailure` | phase 1 (including out-of-bounds static account/program indices) | `P0` admission; `BF` replay |
 | `WouldExceedMaxBlockCostLimit` | producer reservation or replay cost check | `P0` in production; `BF` in replay |
-| `UnsupportedVersion` | phase 1 | `P0` admission; `BF` replay |
 | `WouldExceedMaxAccountCostLimit` | producer reservation or replay cost check | `P0` in production; `BF` in replay |
 | `WouldExceedAccountDataBlockLimit` | producer reservation or replay allocation check | `P0` in production; `BF` in replay |
 | `TooManyAccountLocks` | phase 4 before duplicate scan | `P0` admission; `BF` replay |
@@ -559,11 +557,14 @@ executable-preparation capacity, and scheduling cancellation are local admission
 retry conditions. They are not protocol transaction results, consume no protocol
 resources, and cannot be committed as the status of a transaction in an accepted
 block. Serializable `TransactionError` compatibility variants such as `AccountInUse`,
-`CallChainTooDeep`, `MissingSignatureForFee`, `InvalidRentPayingAccount`, `ClusterMaintenance`,
+`InvalidAccountIndex`, `UnsupportedVersion`, `CallChainTooDeep`,
+`MissingSignatureForFee`, `InvalidRentPayingAccount`, `ClusterMaintenance`,
 `AccountBorrowOutstanding`, `InvalidWritableAccount`,
 `WouldExceedAccountDataTotalLimit`, `ResanitizationNeeded`,
 `ProgramExecutionTemporarilyRestricted`, `ProgramCacheHitMaxLimit`, and
-`CommitCancelled` therefore do not belong to the epoch-`E` protocol error domain.
+`CommitCancelled` therefore do not belong to the epoch-`E` protocol error domain
+(out-of-bounds static indices fail Phase-1 sanitization/parsing, unknown version bytes
+fail wire decoding, and legacy, v0, and v1 are all active at epoch `E`).
 
 The signature-verification precompile byte formats and counting rules are specified in
 Section 12.6.
