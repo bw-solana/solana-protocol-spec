@@ -112,13 +112,18 @@ required by `SOL-STA-0008`.
 ```
 
 At every numbered phase, the first failing check in message/account order is the
-transaction error; later phases are not evaluated for that transaction. Within phase 5,
-scan top-level instructions in order and report the first malformed or repeated
-compute-budget setting. Within phase 6, an ordinary recent blockhash takes precedence;
-durable-nonce recognition is attempted only when the ordinary hash is not valid. Within
-phase 9, use the exact ordering in Section 7.7.1. Within phase 10, precompile
-verification follows message order and ordinary instruction execution stops at its first
-failing index.
+transaction error; later phases are not evaluated for that transaction. For legacy and
+version-0 compute-budget validation, evaluate in two passes: Pass 1 scans all top-level
+instructions in message order and reports the first decode error
+(`InstructionError(i, InvalidInstructionData)`) or duplicate singleton setting
+(`DuplicateInstruction(i)`); Pass 2 validates the decoded limit values in fixed field
+order, checking `RequestHeapFrame` (`InstructionError(index, InvalidInstructionData)`)
+before `SetLoadedAccountsDataSizeLimit(0)` (`InvalidLoadedAccountsDataSizeLimit`),
+regardless of their relative instruction indices. Within phase 6, an ordinary recent
+blockhash takes precedence; durable-nonce recognition is attempted only when the ordinary
+hash is not valid. Within phase 9, use the exact ordering in Section 7.7.1. Within phase
+10, precompile verification follows message order and ordinary instruction execution stops
+at its first failing index.
 
 [SOL-STA-0010] Each transaction **MUST** pass through the phase order above. In
 particular, compute-budget interpretation precedes age/nonce, age/nonce precedes
