@@ -97,10 +97,11 @@ required by `SOL-STA-0008`.
 
 ```text
 1  decode envelope and statically sanitize message fields
-2  verify every required transaction signature
+2  verify every required transaction signature, then decode static compute-budget
+   instructions (malformed compute-budget instructions and duplicate settings)
 3  resolve every version-0 lookup table and append LW then LR
 4  check resolved key count, then duplicate keys, and derive effective privileges
-5  scan compute-budget instructions and derive fee/execution limits
+5  sanitize compute-budget limits and derive fee/execution limits
 6  validate recent blockhash, else durable nonce
 7  query the replay-protection relation
 8  load and validate fee payer, validate rent transition, deduct fee,
@@ -112,20 +113,24 @@ required by `SOL-STA-0008`.
 ```
 
 At every numbered phase, the first failing check in message/account order is the
-transaction error; later phases are not evaluated for that transaction. Within phase 5,
-scan top-level instructions in order and report the first malformed or repeated
-compute-budget setting. Within phase 6, an ordinary recent blockhash takes precedence;
-durable-nonce recognition is attempted only when the ordinary hash is not valid. Within
-phase 9, use the exact ordering in Section 7.7.1. Within phase 10, precompile
-verification follows message order and ordinary instruction execution stops at its first
-failing index.
+transaction error; later phases are not evaluated for that transaction. Static
+compute-budget instruction decoding in phase 2 scans top-level instructions in order
+after signature verification and before phase 3 ALT resolution, reporting the first
+malformed or repeated compute-budget setting; phase 5 sanitizes the decoded limit values
+(heap frame and loaded-account-data limit) and derives fee/execution limits. Within
+phase 6, an ordinary recent blockhash takes precedence; durable-nonce recognition is
+attempted only when the ordinary hash is not valid. Within phase 9, use the exact
+ordering in Section 7.7.1. Within phase 10, precompile verification follows message
+order and ordinary instruction execution stops at its first failing index.
 
 [SOL-STA-0010] Each transaction **MUST** pass through the phase order above. In
-particular, compute-budget interpretation precedes age/nonce, age/nonce precedes
-replay-protection lookup, signature verification precedes address-table resolution,
-resolved account-count failure precedes duplicate-key failure, and all of those checks
-precede fee deduction. Account contention is not a protocol phase; an implementation
-that uses locks **MUST** wait, retry, or serialize without changing the selected error.
+particular, signature verification precedes static compute-budget instruction decoding
+and address-table resolution, static compute-budget instruction decoding precedes
+address-table resolution in replay/runtime, resolved account-count failure precedes
+duplicate-key failure, compute-budget limit sanitization precedes age/nonce, age/nonce
+precedes replay-protection lookup, and all of those checks precede fee deduction.
+Account contention is not a protocol phase; an implementation that uses locks **MUST**
+wait, retry, or serialize without changing the selected error.
 
 [SOL-STA-0011] An unprocessable transaction **MUST** leave the account map, fee
 accumulators, processed-signature counter, executed-compute counter, and replay-

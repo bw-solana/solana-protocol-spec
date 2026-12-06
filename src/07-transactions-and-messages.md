@@ -543,7 +543,7 @@ the execution path has used them.
 | `InvalidAddressLookupTableOwner` | phase 3 | `P0` admission; `BF` replay |
 | `InvalidAddressLookupTableData` | phase 3 | `P0` admission; `BF` replay |
 | `InvalidAddressLookupTableIndex` | phase 3 | `P0` admission; `BF` replay |
-| `DuplicateInstruction(i)` | phase 5 first repeated singleton setting at index `i` | `P0` admission; `BF` replay |
+| `DuplicateInstruction(i)` | phase 2 static compute-budget decode (after signature verification, before phase 3 ALT resolution), first repeated singleton setting at index `i` | `P0` admission; `BF` replay |
 | `InsufficientFundsForRent{account_index}` | phase 8 fee-payer rent check, index `0`; otherwise phase 11, lowest failing account index | phase 8: `P0` admission and `BF` replay, no fee or nonce advancement commits; phase 11: `P2` |
 | `MaxLoadedAccountsDataSizeExceeded` | phase 9 meter order | `P1` |
 | `InvalidLoadedAccountsDataSizeLimit` | phase 5 | `P0` admission; `BF` replay |
