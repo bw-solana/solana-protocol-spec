@@ -74,8 +74,10 @@ every DATA_COMPLETE boundary **MUST** terminate exactly one deshredded component
 the unique LAST_IN_SLOT shred **MUST** terminate the last component.
 
 [SOL-BLK-0008] Each deshredded component **MUST** decode as its declared sequence of
-Entries and transactions with all counts in bounds; malformed or unconsumed ledger bytes
-**MUST** invalidate the candidate rather than be ignored as another component.
+Entries and transactions (or valid block marker) with all counts in bounds; malformed
+ledger bytes **MUST** invalidate the candidate, while trailing bytes remaining in a
+component buffer after a decoded Entry batch or block marker **MUST** be ignored rather
+than invalidating the candidate or starting another component (Section 9.6).
 
 ## 10.3 Cryptographic and temporal validity
 
