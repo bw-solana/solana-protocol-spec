@@ -215,8 +215,11 @@ marker has the following exact preamble:
 | `[13,13+length)` | marker body | exactly `length` bytes |
 
 The first body byte is the selected marker's version and is exactly `1`. Header and
-update-parent bodies are each 41 bytes: the version byte, a `u64` little-endian parent
-slot, and a 32-byte parent block ID. The footer body is:
+update-parent bodies are each 41 bytes (54 bytes total including the 13-byte preamble):
+the version byte, a `u64` little-endian parent slot, and a 32-byte parent block ID. The
+complete 54-byte `BlockHeaderV1` **MUST** reside inside data shred index `0`'s `[88,size)`
+payload (`size >= 142`); receivers parse the header directly from data shred `0` on
+ingest rather than waiting to deshred across shreds `0` and `1`. The footer body is:
 
 **Normative table. BlockFooterV1 body.**
 
@@ -248,8 +251,10 @@ them. Any `bit_count` up to the rank-map size is valid.
 
 [SOL-SHD-0018] The component sequence **MUST** be one header, zero or more nonempty
 Entry batches, one footer, and one terminal alpentick Entry batch, in that order. The
-header is the first component; the footer is followed immediately by a batch containing
-exactly the one tick described in Section 8.4; and that batch is the last component.
+header is the first component and its complete 54-byte `BlockHeaderV1` **MUST** fit
+within data shred index `0`'s `[88,size)` payload; the footer is followed immediately by
+a batch containing exactly the one tick described in Section 8.4; and that batch is the
+last component.
 No component may follow it. Each component **MUST** consume its bytes exactly.
 
 [SOL-SHD-0019] The header parent slot **MUST** equal the selected bank parent and its
