@@ -902,6 +902,21 @@ BN254 compression uses the same endian flag and independent base selectors:
 | `2` / `130` | big-/little-endian G2 compress | `128` | `64` |
 | `3` / `131` | big-/little-endian G2 decompress | `64` | `128` |
 
+BN254 operand validation follows these exact rules:
+
+- **G1 and G2 scalar multiplication (`2`/`130`, `6`/`134`):** The 32-byte scalar is read
+  as an unrestricted 256-bit unsigned integer without checking `s < r` (noncanonical
+  scalars `s >= r` are accepted and multiply modulo the subgroup order `r`). Point
+  operands still require canonical base-field coordinates, curve membership, and (for G2)
+  subgroup membership.
+- **G2 addition (`4`/`132`) and G2 decompression (`3`/`131`):** Inputs are checked for
+  canonical `Fp2` coordinates and the twist curve equation `E'(Fp2)`, but not for
+  prime-order subgroup membership (torsion points in `E'(Fp2) \ G2` are accepted; pairing
+  `3`/`131` and G2 multiplication `6`/`134` still enforce the G2 subgroup check).
+- **G1 and G2 compression (`0`/`128`, `2`/`130`):** Input coordinates are checked only
+  for canonical base-field encoding and infinity/sign flags, not for curve membership
+  (arbitrary off-curve coordinate pairs `< p` are compressed and return `0`).
+
 Poseidon accepts only parameter ID `0` (BN254, x-to-the-fifth S-box), endian ID `0` for
 big-endian or `1` for little-endian, and at most 12 input descriptors. Every nonempty
 input is exactly 32 bytes and encodes a field element strictly below the BN254
@@ -909,9 +924,10 @@ scalar-field modulus; the result is exactly 32 bytes in the selected byte order.
 zero-input or invalid-field invocation is charged and returns `1` with output unchanged.
 
 [SOL-SVM-0038] Every active cryptographic syscall **MUST** enforce the selector, operand
-length, byte order, point/scalar validity, count limit, and output length in the tables
-above; it **MUST NOT** truncate an oversized operand or accept a noncanonical field
-encoding.
+length, byte order, point/scalar validity, count limit, and output length specified
+above (including any explicit per-operation relaxations); it **MUST NOT** truncate an
+oversized operand or accept a noncanonical field encoding unless explicitly specified
+above.
 
 Programs deployed before the active `disable_deploy_of_alloc_free_syscall` boundary may
 retain `sol_alloc_free_`; its arguments are allocation size and free address, and a zero
