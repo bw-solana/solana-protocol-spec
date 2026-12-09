@@ -504,15 +504,21 @@ interpret operands at the width in the table.
 | — | return/exit | `95` | V0–V3 |
 
 For V0–V2 `CALL imm`, `U32(imm)` is the Murmur3-32 symbol key of either a
-loader-registered syscall or an internal function. For V3, `src=0` selects a syscall by
-the same key, while `src=1` selects the internal target `pc+1+sign_extend_i32(imm)`; any
-other `src` is unresolved. `CALLX` takes its virtual target from register number `imm`
-in V0/V1, `src` in V2, and `dst` in V3; only `r0..r9` are legal. A call pushes `r6..r9`,
-the frame pointer, and the return PC; `EXIT` pops that frame or terminates the program
-when depth is zero.
+loader-registered syscall or an internal function; during ELF relocation, `imm != -1`
+checks `.text` bounds (without rejecting an `LDDW` continuation word) while an
+unrelocated `imm == -1` is accepted at load/verification and faults only if executed.
+For V3, `src=0` selects a syscall by the same key, while `src=1` selects the internal
+target `pc+1+sign_extend_i32(imm)`; any other `src` is invalid. V3 `CALL imm` target
+and `src` validation is deferred to execution: deployment, ELF loading, bytecode
+verification, and JIT accept unreachable invalid V3 `CALL imm` targets (`src=0`
+unregistered syscall, `src=1` out-of-bounds or `LDDW`-continuation target, or
+`src=2..=10`) and fault (`ProgramFailedToComplete`) only if executed. `CALLX` takes
+its virtual target from register number `imm` in V0/V1, `src` in V2, and `dst` in V3;
+only `r0..r9` are legal. A call pushes `r6..r9`, the frame pointer, and the return PC;
+`EXIT` pops that frame or terminates the program when depth is zero.
 
 An unknown opcode, illegal version/opcode combination, invalid register, write to `r10`,
-invalid branch/call target, branch into an `LDDW` continuation, malformed `LDDW`,
+invalid branch target, branch into an `LDDW` continuation, malformed `LDDW`,
 immediate zero divisor, invalid shift/endian immediate, or misaligned V1/V2
 `add64 r10,imm` is rejected before execution. V1/V2 alone may write `r10` with
 `add64 r10,imm`, and its immediate must be a multiple of 64.
@@ -628,15 +634,18 @@ Only the read-only and bytecode headers named above are validated (SIMD-0189).
 
 The verifier rejects empty or non-eight-byte-multiple text, unknown opcodes, invalid
 registers, forbidden writes to `r10`, invalid immediate shift/endian/divisor values,
-malformed `LDDW`, jumps outside text or into an `LDDW` continuation, invalid `CALLX`
-registers, and immediate calls that do not resolve under the selected version.
+malformed `LDDW`, jumps outside text or into an `LDDW` continuation, and invalid
+`CALLX` registers. V3 `CALL imm` target/`src` checks (and V0–V2 unrelocated
+`imm == -1` calls) are deferred to runtime execution rather than rejected by the
+verifier.
 
 There is no separate 65,536-instruction text ceiling. Text remains bounded by the ELF
 segment rules, program-account size, valid call/jump encodings, and execution meter.
 
 [SOL-SVM-0036] Deployment and loading **MUST** reject an ELF that violates its version's
-header, relocation, symbol, text, entrypoint, syscall-resolution, or
-bytecode-verification rule before it can execute.
+header, relocation, symbol, text, entrypoint, V0–V2 relocation-time syscall-resolution,
+or bytecode-verification rule before it can execute; V3 `CALL imm` target/`src`
+validation is deferred to execution as specified in Section 12.8.1.
 
 ### 12.8.6 Program input ABI
 
