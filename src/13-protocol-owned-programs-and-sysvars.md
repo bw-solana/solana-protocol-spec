@@ -396,7 +396,7 @@ Split, SetLockup, SetLockupChecked, and instructions 13–17 have only one form.
 | 4 | Withdraw: `u64` lamports | stake `W`; recipient `W`; Clock, StakeHistory `[legacy only]`; withdrawer `S`; optional custodian `S`. Withdraw only lamports not effective/activating stake and not required reserve unless closing; enforce lockup. |
 | 5 | Deactivate | stake `W`; Clock `[legacy only]`; staker `S`. Require delegated state and no prior deactivation; set deactivation to current epoch, subject to flag. |
 | 6 | SetLockup: LockupArgs | stake `W`; authority `S`. While lockup is in force require current custodian; otherwise require withdrawer; replace each present field. |
-| 7 | Merge | destination `W`; source `W`; Clock, StakeHistory `[legacy only]`; staker `S`. Require identical authorities/lockup and compatible inactive, activating, or active delegations; active voter and credits must match; add balances/delegation checked and drain source. |
+| 7 | Merge | destination `W`; source `W`; Clock, StakeHistory `[legacy only]`; staker `S`. Require mergeable `Meta` (matching `authorized`, and either identical `lockup` or both lockups temporally expired under `unix_timestamp <= Clock.unix_timestamp` and `epoch <= Clock.epoch`, ignoring custodian signature) and compatible inactive, activating, or active delegations; active voter must match while unmatched `credits_observed` combine via the ceiling stake-weighted average below; add balances/delegation checked and drain source. |
 | 8 | AuthorizeWithSeed | stake `W`; base `S`; Clock `[legacy only]`; optional custodian `S`. Derive current authority by Section 5.5 seed form, then apply disc. 1. |
 | 9 | InitializeChecked | stake `W`; Rent `[legacy only]`; staker; withdrawer `S`. Store tag 1 with no lockup. |
 | 10 | AuthorizeChecked: kind | stake `W`; Clock `[legacy only]`; current authority `S`; new authority `S`; optional custodian `S`. Apply disc. 1 using the new authority account as new key. |
@@ -405,15 +405,23 @@ Split, SetLockup, SetLockupChecked, and instructions 13–17 have only one form.
 | 13 | GetMinimumDelegation | none. Set return data to `LE(1,000,000,000,8)`. |
 | 14 | DeactivateDelinquent | stake `W`; delinquent vote; reference vote. Require stake voter match, the reference voted within the last five epochs, and delinquent did not; set current deactivation epoch. |
 | 15 | Redelegate | inactive in `E`; return `InvalidInstructionData`. |
-| 16 | MoveStake: `u64` lamports | active source `W`; active or inactive destination `W`; staker `S`. Require identical Meta, fully active source, compatible voter/credits, minimum source remainder and destination delegation; move only active stake. |
-| 17 | MoveLamports: `u64` lamports | fully active/inactive source `W`; mergeable destination `W`; staker `S`. Require identical Meta and move only lamports above delegated backing and `Rent::minimum_balance(200)`. |
+| 16 | MoveStake: `u64` lamports | active source `W`; active or inactive destination `W`; staker `S`. Require mergeable `Meta` (same rule as `Merge`), fully active source, matching voter when destination is active (combining unmatched `credits_observed` via the ceiling stake-weighted average below), minimum source remainder and destination delegation; move only active stake. |
+| 17 | MoveLamports: `u64` lamports | fully active/inactive source `W`; mergeable destination `W`; staker `S`. Require mergeable `Meta` (same rule as `Merge`) and move only lamports above delegated backing and `Rent::minimum_balance(200)`. |
 
 Effective, activating, and deactivating amounts are computed from the Delegation fields
 and StakeHistory by Section 16.4 before any withdraw, split, merge, delinquent
 deactivation, move, or reward operation. A lockup is in force when
 `lockup.unix_timestamp > Clock.unix_timestamp` or `lockup.epoch > Clock.epoch`, unless
 its custodian signed. Stake mutations other than reward redemption fail with
-`Custom(16)` while EpochRewards is active.
+`Custom(16)` while EpochRewards is active. When `Merge` (two `FullyActive` accounts
+absorbing `source.delegation.stake`, or two `ActivationEpoch` accounts absorbing total
+`source` lamports) or `MoveStake` (into a `FullyActive` destination absorbing the moved
+amount) combines differing `credits_observed`, the updated value is computed in `u128` as
+`floor((dest_credits * dest_stake + absorbed_credits * absorbed + total - 1) / total)`
+where `total = dest_stake + absorbed`, returning `ArithmeticOverflow` on overflow or zero
+total; the stake-weighted average preserves total unpaid reward credit-stake
+`(vote_credits - credits_observed) * stake` across the merged balance while rounding up
+so merging cannot inflate unpaid rewards.
 
 **Normative table. Stake custom-error domain.**
 
