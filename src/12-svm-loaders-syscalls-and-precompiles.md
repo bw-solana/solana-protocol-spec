@@ -155,9 +155,11 @@ error **MUST** trigger transaction rollback.
 
 ## 12.5 Syscall dispatch
 
-[SOL-SVM-0021] A syscall **MUST** resolve only when registered in the runtime
-environment for the bank and program deployment; an unresolved symbol or static target
-**MUST** cause ELF verification or execution failure.
+[SOL-SVM-0021] A syscall **MUST** resolve only when registered in the active
+environment (the deployment environment for V0–V2 relocation-time symbol resolution,
+and the bank execution environment for runtime dispatch, including V3 static syscall
+targets); an unresolved symbol or static target **MUST** cause ELF loading/verification
+or execution failure.
 
 [SOL-SVM-0022] Each syscall **MUST** translate and bounds-check guest pointers and
 lengths, enforce required alignment and non-overlap rules, validate selectors and
@@ -803,8 +805,9 @@ deployment slot, the invoking slot, and feature activation history, as required 
 
 `sol_blake3`, `sol_sha512`, `sol_big_mod_exp`, `sol_remaining_compute_units`, and
 `sol_get_fees_sysvar` are not registered in the epoch-`E` environment. `sol_alloc_free_`
-is not accepted in a new deployment; a program deployed under a retained historical
-environment may resolve it only as described below.
+is omitted from the deployment environment (rejecting new V0–V2 symbol-relocation
+deployments) but remains registered in the runtime execution environment, as described
+below.
 
 Before any dereference, `address+length` and descriptor-array multiplication are checked
 for `u64`/host-size overflow. An output must lie wholly in writable guest memory and
@@ -913,15 +916,20 @@ length, byte order, point/scalar validity, count limit, and output length in the
 above; it **MUST NOT** truncate an oversized operand or accept a noncanonical field
 encoding.
 
-Programs deployed before the active `disable_deploy_of_alloc_free_syscall` boundary may
-retain `sol_alloc_free_`; its arguments are allocation size and free address, and a zero
-free address allocates from the 32-KiB bump heap.
+`sol_alloc_free_` (`0x83f00e8f`) is omitted from the deployment environment under
+`disable_deploy_of_alloc_free_syscall` (rejecting V0–V2 deployments that import it via
+symbol relocation), but remains registered in the runtime execution environment; its
+arguments are allocation size and free address, and a zero free address allocates from
+the 32-KiB bump heap. Because SBPF V3 encodes static syscall targets in `CALL imm`
+(`src = 0`) without deploy-time syscall-table checks, newly deployed SBPF V3 programs
+bypass the deployment omission and resolve `sol_alloc_free_` at runtime.
 
-[SOL-SVM-0039] `ProgramEnvironment` **MUST** select the syscall surface above for new
-deployments and derive the historically compatible surface for an already deployed
-program from protocol inputs. Only a program deployed before the active
-`disable_deploy_of_alloc_free_syscall` boundary may resolve `sol_alloc_free_`. Any
-other imported symbol **MUST** fail loading or resolution.
+[SOL-SVM-0039] `ProgramEnvironment` **MUST** omit `sol_alloc_free_` from the deployment
+environment used for V0–V2 relocation-time symbol resolution and register
+`sol_alloc_free_` in the bank execution environment used at runtime (allowing both
+pre-boundary V0–V2 programs and SBPF V3 programs to resolve `sol_alloc_free_` during
+execution). Any other unregistered imported symbol or executed static syscall target
+**MUST** fail loading or execution.
 
 ### 12.8.8 Compute schedule
 
