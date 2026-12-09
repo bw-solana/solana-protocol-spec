@@ -252,9 +252,13 @@ it does not make missing ledger bytes, an invalid footer, or a bank-hash mismatc
 
 [SOL-CON-0011] On learning a certificate for an absent or conflicting version, a
 participant **MUST** request and authenticate shreds for the certified block ID, keep
-conflicting FEC sets separate, and replay the certified version before voting on a
-descendant or advancing its root. It **MUST NOT** combine a certificate's stake with
-votes for another block ID.
+conflicting FEC sets separate, and replay the certified version before casting a
+first-slot Notar vote on a cross-window descendant (or any descendant whose parent
+requires that certificate under Section 15.4) or advancing its root. Observing a Notar
+certificate does not bar casting an initial Notar vote on an already-replayed
+conflicting candidate or its intra-window child when the participant has not yet voted
+in those slots. It **MUST NOT** combine a certificate's stake with votes for another
+block ID.
 
 [SOL-CON-0012] Root advancement **MUST** follow a locally replayed finalized block.
 Selectable state not descending from the new root is discarded; bytes retained for
