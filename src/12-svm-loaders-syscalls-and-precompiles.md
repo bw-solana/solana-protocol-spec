@@ -367,12 +367,19 @@ bits zero maps to `Custom(u32(v))`, except zero is success; `Custom(0)` is encod
 | 12 | `AccountBorrowFailed` | 25 | `Immutable` |
 | 13 | `MaxSeedLengthExceeded` | 26 | `IncorrectAuthority` |
 
-Any other value with nonzero upper 32 bits maps to `InvalidError`. Runtime
-postconditions are checked in transaction-account order; the first failing account and
-the first applicable row above determine `e`. Within a protocol program, instruction
-decoding precedes account acquisition, which precedes owner/state validation,
-signer/authority validation, numeric/rent validation, and mutation. Compute charged on
-entry or before a cryptographic operation is not refunded when a later check fails.
+Any other value with nonzero upper 32 bits maps to `InvalidError`. On SBF `EXIT` with
+`r0 == 0`, runtime writeback validates accounts in **instruction-account order** (not
+transaction-account order) and in the per-account sequence: (1) lamports
+(`ExternalAccountLamportSpend` before `ReadonlyLamportChange`), (2) realloc bounds
+(`InvalidRealloc`), (3) data resize/change (`ReadonlyDataModified` before
+`ExternalAccountDataModified`, and `MaxAccountsDataAllocationsExceeded` on resize-delta
+overflow), and (4) owner assignment (`ModifiedProgramId`); invocation `pop()`
+(`UnbalancedInstruction`) runs only after all instruction accounts deserialize cleanly
+(so writeback errors take precedence over `UnbalancedInstruction`). Within a protocol
+program, instruction decoding precedes account acquisition, which precedes owner/state
+validation, signer/authority validation, numeric/rent validation, and mutation. Compute
+charged on entry or before a cryptographic operation is not refunded when a later check
+fails.
 
 [SOL-SVM-0030] An implementation **MUST** preserve the protocol distinction among
 transaction sanitation/loading errors, instruction errors, custom program errors, VM
