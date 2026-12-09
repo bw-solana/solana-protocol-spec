@@ -511,11 +511,13 @@ in V0/V1, `src` in V2, and `dst` in V3; only `r0..r9` are legal. A call pushes `
 the frame pointer, and the return PC; `EXIT` pops that frame or terminates the program
 when depth is zero.
 
-An unknown opcode, illegal version/opcode combination, invalid register, write to `r10`,
-invalid branch/call target, branch into an `LDDW` continuation, malformed `LDDW`,
-immediate zero divisor, invalid shift/endian immediate, or misaligned V1/V2
-`add64 r10,imm` is rejected before execution. V1/V2 alone may write `r10` with
-`add64 r10,imm`, and its immediate must be a multiple of 64.
+An unknown opcode, illegal version/opcode combination, invalid register, `dst = r10` on
+any non-store opcode (including read-only conditional jumps, `JA`, `CALL imm`, `CALLX`,
+and `EXIT`), invalid branch/call target, branch into an `LDDW` continuation, malformed
+`LDDW`, immediate zero divisor, invalid shift/endian immediate, or misaligned V1/V2
+`add64 r10,imm` is rejected before execution. Outside the eight store opcodes, V1/V2
+alone permits `dst = r10` with `add64 r10,imm`, and its immediate must be a multiple
+of 64.
 
 **Normative table. SBF machine limits.**
 
@@ -541,7 +543,7 @@ as `D` and `S` denote values read from registers, not register names.
 | `r0` | function return value and program exit status |
 | `r1..r5` | call arguments; caller-saved |
 | `r6..r9` | callee-saved |
-| `r10` | frame pointer; writes are rejected except the version-1/2 dynamic-stack adjustment instruction |
+| `r10` | frame pointer; `dst = r10` is rejected on all non-store opcodes except V1/V2 aligned `add64 r10,imm` |
 | `r11` | internal program counter, not a program-visible general register |
 
 At program entry, all registers are zero except `r1`, `r2`, `r10`, and the internal
@@ -627,9 +629,10 @@ The V3 strict image has this program-header contract:
 Only the read-only and bytecode headers named above are validated (SIMD-0189).
 
 The verifier rejects empty or non-eight-byte-multiple text, unknown opcodes, invalid
-registers, forbidden writes to `r10`, invalid immediate shift/endian/divisor values,
-malformed `LDDW`, jumps outside text or into an `LDDW` continuation, invalid `CALLX`
-registers, and immediate calls that do not resolve under the selected version.
+registers, `dst = r10` on any non-store opcode other than V1/V2 aligned `add64 r10,imm`,
+invalid immediate shift/endian/divisor values, malformed `LDDW`, jumps outside text or
+into an `LDDW` continuation, invalid `CALLX` registers, and immediate calls that do not
+resolve under the selected version.
 
 There is no separate 65,536-instruction text ceiling. Text remains bounded by the ELF
 segment rules, program-account size, valid call/jump encodings, and execution meter.
