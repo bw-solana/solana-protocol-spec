@@ -403,7 +403,7 @@ Split, SetLockup, SetLockupChecked, and instructions 13–17 have only one form.
 | 11 | AuthorizeCheckedWithSeed | stake `W`; base `S`; Clock `[legacy only]`; new authority `S`; optional custodian `S`. Seed payload supplies kind/seed/owner; apply checked authorization. |
 | 12 | SetLockupChecked | stake `W`; current authority `S`; optional new custodian `S`. Apply disc. 6 and take a present custodian from account 2. |
 | 13 | GetMinimumDelegation | none. Set return data to `LE(1,000,000,000,8)`. |
-| 14 | DeactivateDelinquent | stake `W`; delinquent vote; reference vote. Require stake voter match, the reference voted within the last five epochs, and delinquent did not; set current deactivation epoch. |
+| 14 | DeactivateDelinquent | stake `W`; delinquent vote; reference vote. Require the reference vote account's last five `epoch_credits` entries to cover exact consecutive epochs `[Clock.epoch - 4, ..., Clock.epoch]` with no gaps (else `Custom(9)`), stake voter match (else `Custom(10)`), and the delinquent vote account's `epoch_credits` to be empty or end at epoch `<= Clock.epoch - 5` (else `Custom(11)`); set current deactivation epoch. |
 | 15 | Redelegate | inactive in `E`; return `InvalidInstructionData`. |
 | 16 | MoveStake: `u64` lamports | active source `W`; active or inactive destination `W`; staker `S`. Require identical Meta, fully active source, compatible voter/credits, minimum source remainder and destination delegation; move only active stake. |
 | 17 | MoveLamports: `u64` lamports | fully active/inactive source `W`; mergeable destination `W`; staker `S`. Require identical Meta and move only lamports above delegated backing and `Rent::minimum_balance(200)`. |
