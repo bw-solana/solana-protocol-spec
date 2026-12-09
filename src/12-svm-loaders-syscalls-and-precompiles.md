@@ -747,9 +747,9 @@ static index.
 | Rust CPI instruction | `[0,24)` account-meta stable vector, `[24,48)` instruction-data stable vector, `[48,80)` program ID |
 | Rust CPI account meta | `[0,32)` public key, byte `32` signer Boolean, byte `33` writable Boolean; exactly 34 bytes |
 
-For a Rust stable vector, capacity is not an accepted element count; it must be at least
-length. The address points to `length` consecutive elements of the applicable element
-size.
+For a Rust stable vector, the `capacity` word (`[8,16)`) is ignored and not validated
+against `length` (values with `capacity < length`, including `0`, are accepted). The
+address points to `length` consecutive elements of the applicable element size.
 
 **Normative table. Complete epoch-`E` syscall registry and register ABI.**
 
