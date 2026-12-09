@@ -432,9 +432,9 @@ its custodian signed. Stake mutations other than reward redemption fail with
 All other failures use the exact standard `InstructionError` named by the failed
 predicate: owner, state bytes, account count, signature, authority, funds, rent, or
 checked arithmetic are tested in that order after instruction decode. Stake reward
-redemption uses the vote-credit and commission algorithm in Section 16.6. An ordinary
-zero-lamport reward does not advance `credits_observed`; only the activation-epoch and
-credits-rewind forced updates named there do so without a payout.
+redemption uses the Alpenglow vote-credit and commission algorithm in Section 16.6
+(including `[SOL-EPO-0015]`, under which active and activating delegations advance
+`credits_observed` even when the integer-floor reward is zero).
 
 ### 13.3.5 Config Program
 
