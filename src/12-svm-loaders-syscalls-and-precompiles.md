@@ -584,7 +584,7 @@ mapping.
 |---|---:|---|
 | V3 read-only data | `0x0000000000000000` | read-only; region zero is permitted |
 | bytecode and V0–V2 read-only image | `0x0000000100000000` | executable/read-only |
-| stack | `0x0000000200000000` | read/write within active frames |
+| stack | `0x0000000200000000` | read/write across all 64 frames (262,144 bytes) regardless of call depth or `r10`; V0 maps `[0x200000000, 0x200080000)` with 4,096-byte unmapped gaps between frames, V1–V3 map contiguous `[0x200000000, 0x200040000)` |
 | heap | `0x0000000300000000` | read/write, transaction-selected size |
 | serialized input | `0x0000000400000000` | copied input buffer is read/write, including metadata and readonly-account copies; state changes are validated on deserialization |
 
