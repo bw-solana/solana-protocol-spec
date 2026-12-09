@@ -592,10 +592,11 @@ The default heap is 32,768 bytes. A compute-budget instruction may select a 1,02
 multiple from 32,768 through 262,144 bytes. Stack allocation is `64 * 4096 = 262144`
 bytes before version-specific gaps/mapping.
 
-[SOL-SVM-0035] Every load, store, syscall pointer, and indirect call **MUST** translate
-entirely within a mapped region with the required access permission. Overflow,
-cross-region access, write to read-only memory, and unmapped access **MUST** fault
-deterministically.
+[SOL-SVM-0035] Every load, store, non-empty syscall pointer/slice, and indirect call
+**MUST** translate entirely within a mapped region with the required access permission
+(zero-length syscall slices skip mapping, permission, and alignment checks per
+Section 12.8.7). Overflow, cross-region access, write to read-only memory, and unmapped
+access **MUST** fault deterministically.
 
 ### 12.8.5 ELF loading and verification
 
@@ -807,13 +808,17 @@ is not accepted in a new deployment; a program deployed under a retained histori
 environment may resolve it only as described below.
 
 Before any dereference, `address+length` and descriptor-array multiplication are checked
-for `u64`/host-size overflow. An output must lie wholly in writable guest memory and
-every input wholly in readable guest memory. Typed `u64`, `i32`, descriptor, point,
-scalar, CPI, and sysvar pointers have their natural alignment; byte and public-key
-buffers have alignment one. With the active parameter-address restriction, fixed/generic
-sysvar destinations may not begin in the serialized-input region. With the active
-output-overlap rule, multiple mutable output regions translated together must not
-overlap one another. This is not a general input/output nonoverlap rule: SHA-256 and
+for `u64`/host-size overflow. Every non-empty output must lie wholly in writable guest
+memory and every non-empty input wholly in readable guest memory. Typed `u64`, `i32`,
+descriptor, point, scalar, CPI, and sysvar pointers have their natural alignment; byte
+and public-key buffers have alignment one. A zero-length syscall slice (`len == 0`)
+short-circuits translation, skipping region-mapping, write-permission, and alignment
+checks; pre-translation parameter-address restrictions still apply. With the active
+parameter-address restriction, fixed/generic sysvar destinations (and CPI
+`account_infos` pointers) may not reach the serialized-input region (`>= 0x400000000`),
+even when `len == 0`. With the active output-overlap rule, multiple mutable output
+regions translated together must not overlap one another. This is not a general
+input/output nonoverlap rule: SHA-256 and
 Keccak read and hash all selected slices before writing the digest, so their output
 may overlap readable input bytes. `try_find_program_address` requires its address and
 bump outputs to be disjoint; `memcpy` has its own source/destination nonoverlap rule,
