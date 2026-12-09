@@ -614,8 +614,10 @@ The V3 strict image has this program-header contract:
 | Property | Required value |
 |---|---|
 | ELF class / data / OS ABI | ELF64 / little-endian / System V (`0`) |
+| ELF ABI version / ident padding | `EI_ABIVERSION == 0` (`e_ident[8]`) and `EI_PAD == [0; 7]` (`e_ident[9..16]`) |
 | ELF and header versions | current (`1`) |
 | machine | `EM_BPF` (247) |
+| file and program-header entry sizes | `e_ehsize == 64` and `e_phentsize == 56` |
 | program-header offset | immediately after the ELF64 file header |
 | program-header count | `e_phnum >= 1` and `e_phoff + 56*e_phnum <= file length`; if entry 0 has `p_flags == PF_R`, then `e_phnum >= 2`, entry 0 is the read-only header, and entry 1 is the bytecode header; otherwise entry 0 is the bytecode header; remaining entries up to `e_phnum` are not validated and not mapped |
 | read-only header | `PT_LOAD`, flags `PF_R`, virtual and physical address `0` |
@@ -624,7 +626,7 @@ The V3 strict image has this program-header contract:
 | file and memory size | equal, in bounds, divisible by 8, and less than 4 GiB |
 | entry | inside bytecode segment and divisible by 8 |
 
-Only the read-only and bytecode headers named above are validated (SIMD-0189).
+Only the header fields and the read-only and bytecode program headers named above are validated (SIMD-0189); `e_type`, `e_shoff`, `e_shentsize`, `e_shnum`, `e_shstrndx`, and `p_align` are ignored.
 
 The verifier rejects empty or non-eight-byte-multiple text, unknown opcodes, invalid
 registers, forbidden writes to `r10`, invalid immediate shift/endian/divisor values,
