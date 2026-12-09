@@ -719,8 +719,10 @@ ABI v0 uses this nonduplicate record and a one-byte duplicate record:
 [SOL-SVM-0037] On successful VM exit, the runtime **MUST** deserialize only permitted
 lamport, owner, data-length, and data changes. ABI v1 growth **MUST NOT** exceed 10,240
 bytes over the entry length or the system maximum account-data length; readonly,
-ownership, executable, rent, and lamport-conservation rules **MUST** be enforced before
-instruction success.
+ownership, executable, and lamport-conservation rules **MUST** be enforced before
+instruction success. Post-execution rent transitions are validated once at Phase 11
+after all top-level instructions complete (Section 7.8, Section 11.3), not on SBF VM
+exit or instruction pop.
 
 ### 12.8.7 Active syscall ABI
 
