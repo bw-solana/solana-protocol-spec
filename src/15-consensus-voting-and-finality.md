@@ -224,10 +224,13 @@ voted the exact certified block and the Notar certificate passes Section 15.3. I
 **MUST NOT** emit Finalize for two blocks indirectly by changing its remembered first
 vote.
 
-[SOL-CON-0009] An observed certificate changes consensus state only after its aggregate
-signature, signer map, threshold, target, shred version, and ancestry have all verified.
-Unknown or unreplayed targets may trigger repair but **MUST NOT** be treated as locally
-valid or rooted before replay succeeds.
+[SOL-CON-0009] An observed certificate changes consensus state (such as pool state,
+`ParentReady`, timeout scheduling, and observed finalization tracking) only after its
+aggregate signature, signer map, threshold, target, and shred version have all verified;
+wire certificates do not carry ancestry and do not require prior block receipt or replay
+to update those certificate-driven states. Unknown or unreplayed targets may trigger
+repair and certificate-driven transitions, but **MUST NOT** be treated as locally valid
+or rooted before ancestry verification and replay succeed (SOL-CON-0010, SOL-CON-0012).
 
 ## 15.7 Finality and ancestry
 
