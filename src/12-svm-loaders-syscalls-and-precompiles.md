@@ -697,18 +697,18 @@ ABI v0 uses this nonduplicate record and a one-byte duplicate record:
 
 **Normative table.**
 
-| Order | Field | Encoding / length |
-|---:|---|---|
-| 1 | duplicate marker | `0xff`, or earlier index for the entire duplicate record |
-| 2 | signer flag | `u8` |
-| 3 | writable flag | `u8` |
-| 4 | account key | 32 bytes |
-| 5 | lamports | `u64` LE |
-| 6 | data length | `u64` LE |
-| 7 | account data | declared length bytes; no realloc reserve |
-| 8 | owner | 32 bytes |
-| 9 | executable flag | `u8` |
-| 10 | rent epoch | `u64::MAX` LE |
+| Order | Field | Encoding / length | Eligible for account-state writeback |
+|---:|---|---|---|
+| 1 | duplicate marker | `0xff`, or earlier index for the entire duplicate record | no |
+| 2 | signer flag | `u8` | no |
+| 3 | writable flag | `u8` | no |
+| 4 | account key | 32 bytes | no |
+| 5 | lamports | `u64` LE | only when the account is writable and balance rules permit |
+| 6 | data length | `u64` LE | no |
+| 7 | account data | entry length bytes; no realloc reserve | only when program ownership/writability permits (always using entry length) |
+| 8 | owner | 32 bytes | no |
+| 9 | executable flag | `u8` | no |
+| 10 | rent epoch | `u64::MAX` LE | no |
 
 **Normative table.**
 
@@ -716,8 +716,10 @@ ABI v0 uses this nonduplicate record and a one-byte duplicate record:
 |---|---|
 | duplicate index | one byte containing the earlier account index |
 
-[SOL-SVM-0037] On successful VM exit, the runtime **MUST** deserialize only permitted
-lamport, owner, data-length, and data changes. ABI v1 growth **MUST NOT** exceed 10,240
+[SOL-SVM-0037] On successful VM exit, ABI v1 **MUST** deserialize only permitted
+lamport, owner, data-length, and data changes, whereas ABI v0 **MUST** deserialize only
+permitted lamport and entry-length data changes (neither reading, comparing, nor
+writing back ABI v0 `data length` or `owner`). ABI v1 growth **MUST NOT** exceed 10,240
 bytes over the entry length or the system maximum account-data length; readonly,
 ownership, executable, rent, and lamport-conservation rules **MUST** be enforced before
 instruction success.
