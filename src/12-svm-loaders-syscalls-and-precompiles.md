@@ -308,18 +308,18 @@ committed protocol outputs.
 | `ReadonlyLamportChange` | first readonly account whose lamports changed |
 | `ReadonlyDataModified` | first readonly account whose data changed |
 | `DuplicateAccountIndex` | retired compatibility value; not newly produced in epoch `E` |
-| `ExecutableModified` | program changed the executable flag |
-| `RentEpochModified` | program changed rent epoch |
+| `ExecutableModified` | retired compatibility value; not newly produced in epoch `E` (SBF exit ignores the ABI executable byte) |
+| `RentEpochModified` | retired compatibility value; not newly produced in epoch `E` (SBF exit ignores ABI `rent_epoch`) |
 | `NotEnoughAccountKeys` | a protocol/application program requests more ordered instruction accounts than were supplied |
-| `AccountDataSizeChanged` | non-owner changed an account's data length |
+| `AccountDataSizeChanged` | retired compatibility value; not newly produced in epoch `E` (non-owner resize fails with `ReadonlyDataModified` or `ExternalAccountDataModified`) |
 | `AccountNotExecutable` | retired executable-bit check; not newly produced under SIMD-0162 behavior |
 | `AccountBorrowFailed` | requested borrow conflicts with a live borrow |
 | `AccountBorrowOutstanding` | invocation returns while an account borrow remains |
-| `DuplicateAccountOutOfSync` | aliased ABI records produced inconsistent mutations |
+| `DuplicateAccountOutOfSync` | retired compatibility value; not newly produced in epoch `E` (duplicate ABI slots are skipped on writeback) |
 | `Custom(v)` | program-defined `u32` value `v`; program tables below define protocol-owned values |
 | `InvalidError` | nonzero SBF return is neither a defined builtin code nor a `u32` custom value |
-| `ExecutableDataModified` | executable account data changed illegally |
-| `ExecutableLamportChange` | executable account lamports changed illegally |
+| `ExecutableDataModified` | retired compatibility value; not newly produced under SIMD-0162 behavior |
+| `ExecutableLamportChange` | retired compatibility value; not newly produced under SIMD-0162 behavior |
 | `ExecutableAccountNotRentExempt` | executable account ends below rent exemption |
 | `UnsupportedProgramId` | direct invocation of a forbidden/retired loader or invocation of an unregistered builtin (Section 13.3.8); not produced for a SOL-SVM-0018 forbidden CPI target |
 | `CallDepth` | invocation stack would exceed 5 |
@@ -717,10 +717,12 @@ ABI v0 uses this nonduplicate record and a one-byte duplicate record:
 | duplicate index | one byte containing the earlier account index |
 
 [SOL-SVM-0037] On successful VM exit, the runtime **MUST** deserialize only permitted
-lamport, owner, data-length, and data changes. ABI v1 growth **MUST NOT** exceed 10,240
-bytes over the entry length or the system maximum account-data length; readonly,
-ownership, executable, rent, and lamport-conservation rules **MUST** be enforced before
-instruction success.
+lamport, owner, data-length, and data changes (neither reading, comparing, nor writing
+back the ABI `executable`/`rent_epoch` fields or duplicate-account slots). ABI v1 growth
+**MUST NOT** exceed 10,240 bytes over the entry length or the system maximum
+account-data length; readonly, ownership, rent, and lamport-conservation rules **MUST**
+be enforced before instruction success (under SIMD-0162, VM exit performs no
+`is_executable()` check).
 
 ### 12.8.7 Active syscall ABI
 

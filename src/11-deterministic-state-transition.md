@@ -172,7 +172,7 @@ across that instruction's transaction accounts **MUST** equal the sum on entry, 
 outstanding account-data borrows **MUST** be released; violation **MUST** fail the
 transaction.
 
-The ownership, executable, data-length, rent, and CPI privilege rules that determine
+The ownership, data-length, rent, and CPI privilege rules that determine
 whether a program-produced change is permitted are specified in Chapters 12 and 13.
 
 ## 11.5 Replay protection, counters, and fees
