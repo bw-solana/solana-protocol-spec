@@ -583,7 +583,7 @@ mapping.
 | Region | Start address | Access |
 |---|---:|---|
 | V3 read-only data | `0x0000000000000000` | read-only; region zero is permitted |
-| bytecode and V0–V2 read-only image | `0x0000000100000000` | executable/read-only |
+| bytecode and V0–V2 read-only image | `0x0000000100000000` | V0–V2: executable and read-only; V3: execute-only (unmapped for data loads and syscall reads) |
 | stack | `0x0000000200000000` | read/write within active frames |
 | heap | `0x0000000300000000` | read/write, transaction-selected size |
 | serialized input | `0x0000000400000000` | copied input buffer is read/write, including metadata and readonly-account copies; state changes are validated on deserialization |
