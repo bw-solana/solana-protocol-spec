@@ -590,12 +590,19 @@ mapping.
 
 The default heap is 32,768 bytes. A compute-budget instruction may select a 1,024-byte
 multiple from 32,768 through 262,144 bytes. Stack allocation is `64 * 4096 = 262144`
-bytes before version-specific gaps/mapping.
+bytes before version-specific gaps/mapping. Under SBPF V0 gapped stack translation,
+virtual-gap membership (`(vaddr & 0x1000) != 0`) is checked only on the **start**
+address, after which the offset is folded (`((off & !0xfff) >> 1) | (off & 0xfff)`) and
+bounds-checked against the contiguous 262,144-byte backing buffer (`folded + len <= 262144`);
+consequently, a multi-byte load, store, or syscall slice starting in frames `0..=62`
+and crossing into its trailing virtual gap does not fault and spills contiguously into
+the next frame's backing bytes (only accesses starting inside a gap or overflowing
+`262,144` bytes in frame 63 fault).
 
 [SOL-SVM-0035] Every load, store, syscall pointer, and indirect call **MUST** translate
-entirely within a mapped region with the required access permission. Overflow,
-cross-region access, write to read-only memory, and unmapped access **MUST** fault
-deterministically.
+within a mapped region with the required access permission (subject to the V0
+start-address-only stack-gap rule above). Overflow, cross-region access, write to
+read-only memory, and unmapped access **MUST** fault deterministically.
 
 ### 12.8.5 ELF loading and verification
 
