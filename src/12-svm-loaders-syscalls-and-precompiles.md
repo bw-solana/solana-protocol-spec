@@ -915,7 +915,9 @@ encoding.
 
 Programs deployed before the active `disable_deploy_of_alloc_free_syscall` boundary may
 retain `sol_alloc_free_`; its arguments are allocation size and free address, and a zero
-free address allocates from the 32-KiB bump heap.
+free address allocates from the transaction-configured bump heap at `0x300000000`
+(`32,768` through `262,144` bytes per Section 12.8.4), returning `0` if the aligned
+allocation would exceed that heap size or when the free address is nonzero.
 
 [SOL-SVM-0039] `ProgramEnvironment` **MUST** select the syscall surface above for new
 deployments and derive the historically compatible surface for an already deployed
