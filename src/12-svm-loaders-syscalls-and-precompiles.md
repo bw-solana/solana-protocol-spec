@@ -872,6 +872,14 @@ an unsupported selector is an invalid attribute. BLS little-endian encodes each 
 base-field element least significant byte first and orders each G2 extension element as
 `c0,c1`; big-endian reverses each base-field element and orders it as `c1,c0`.
 
+For BLS12-381 G1 (`5`/`133`) and G2 (`6`/`134`), `sol_curve_validate_point`,
+`sol_curve_group_op` multiply (`2`), `sol_curve_decompress`, and `sol_curve_pairing_map`
+(`4`/`132`) require canonical base-field coordinates, curve membership, and prime-order
+subgroup membership (and canonical scalars `< q` for multiply). By contrast,
+`sol_curve_group_op` add (`0`) and subtract (`1`) skip the subgroup check (SIMD-0388) and
+accept any canonical uncompressed on-curve point (with compressed/parity flags `0xa0`
+clear) except G1 `(0, ±2)`, which `blst_p1_deserialize` rejects with status `1`.
+
 BN254 `sol_alt_bn128_group_op` receives
 `(selector,input_address,input_length,result_address)`. A BN254 G1 point is
 `x[32] || y[32]`; a G2 point is four 32-byte base-field elements. Big-endian G2 order is
@@ -909,9 +917,10 @@ scalar-field modulus; the result is exactly 32 bytes in the selected byte order.
 zero-input or invalid-field invocation is charged and returns `1` with output unchanged.
 
 [SOL-SVM-0038] Every active cryptographic syscall **MUST** enforce the selector, operand
-length, byte order, point/scalar validity, count limit, and output length in the tables
-above; it **MUST NOT** truncate an oversized operand or accept a noncanonical field
-encoding.
+length, byte order, point/scalar validity, count limit, and output length specified
+above (including any explicit per-operation relaxations); it **MUST NOT** truncate an
+oversized operand or accept a noncanonical field encoding unless explicitly specified
+above.
 
 Programs deployed before the active `disable_deploy_of_alloc_free_syscall` boundary may
 retain `sol_alloc_free_`; its arguments are allocation size and free address, and a zero
