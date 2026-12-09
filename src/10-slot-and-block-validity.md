@@ -58,9 +58,12 @@ is not votable just because it was received first.
 
 [SOL-BLK-0005] A certificate never repairs a structurally invalid or unreplayed block.
 If the certified block is absent, incomplete, dead, has the wrong block ID, or freezes
-to another bank hash, the participant **MUST** abstain, obtain the exact certified
-version through repair, and rerun Chapters 9 through 14 before voting for it or a
-descendant.
+to another bank hash, the participant **MUST** obtain the exact certified version
+through repair and rerun Chapters 9 through 14 before casting an initial `Notar` vote
+for it or a descendant, or advancing its execution root. This does not prohibit emitting
+a Section 15.5 `Notar-fallback` vote when `safe_to_notar(b)` holds (a participant may
+also require shred presence or full replay completion before emitting `Notar-fallback`,
+as permitted by Section 15.5).
 
 ## 10.2 Structural completeness
 
