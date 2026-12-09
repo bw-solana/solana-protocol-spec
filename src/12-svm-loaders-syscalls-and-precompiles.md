@@ -728,9 +728,11 @@ Every SBF syscall receives up to five `u64` arguments in `r1..r5` and returns a 
 `r0`, or raises a VM/syscall error. V0–V2 link external symbols by the 32-bit
 Murmur3-x86 hash with seed zero over the UTF-8 symbol bytes; V3 encodes the same hash
 statically in `CALL imm` with `src=0`. Every guest pointer and integer in the following
-structures is an eight-byte little-endian `u64`; Boolean fields are one byte and accept
-only `0` or `1`. Thus the table's hash is both the V0–V2 relocation key and the V3
-static index.
+structures is an eight-byte little-endian `u64`; account-meta Boolean fields (`C account
+meta` bytes `8`–`9` and `Rust CPI account meta` bytes `32`–`33`) are one byte and accept
+only `0` or `1` (raising `InvalidArgument` otherwise), whereas `C account info` bytes
+`48`–`50` (`signer`/`writable`/`executable`) are ignored and not validated. Thus the
+table's hash is both the V0–V2 relocation key and the V3 static index.
 
 **Normative table. Common syscall guest structures.**
 
@@ -741,7 +743,7 @@ static index.
 | processed-sibling header | `[0,8)` instruction-data length, `[8,16)` account-meta count |
 | C instruction | `[0,8)` program-ID address, `[8,16)` account-meta address, `[16,24)` account-meta count, `[24,32)` data address, `[32,40)` data length |
 | C account meta | `[0,8)` public-key address, byte `8` writable, byte `9` signer, bytes `[10,16)` padding |
-| C account info | `[0,8)` key address, `[8,16)` lamports address, `[16,24)` data length, `[24,32)` data address, `[32,40)` owner address, `[40,48)` rent epoch, bytes `48`, `49`, `50` signer/writable/executable, bytes `[51,56)` padding |
+| C account info | `[0,8)` key address, `[8,16)` lamports address, `[16,24)` data length, `[24,32)` data address, `[32,40)` owner address, `[40,48)` rent epoch, bytes `48`, `49`, `50` signer/writable/executable (ignored), bytes `[51,56)` padding |
 | signer-seed group | one 16-byte descriptor pointing to consecutive byte-slice descriptors; the outer signer list is another descriptor array |
 | Rust stable vector | `[0,8)` address, `[8,16)` capacity, `[16,24)` length |
 | Rust CPI instruction | `[0,24)` account-meta stable vector, `[24,48)` instruction-data stable vector, `[48,80)` program ID |
