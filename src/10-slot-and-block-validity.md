@@ -51,10 +51,13 @@ first vote after discovering a duplicate.
 
 [SOL-BLK-0004] A participant that has not yet cast its first slot vote **MUST** apply
 the Chapter 15 safe-to-vote predicate independently to each valid, replayed candidate.
-An authenticated duplicate is not itself permission to vote. After a Notar certificate
-for one exact candidate is observed, descendants and finalization decisions **MUST** use
-that certified block and its committed ancestry; an uncertified conflicting candidate
-is not votable just because it was received first.
+An authenticated duplicate is not itself permission to vote. Observing a Notar
+certificate for one candidate does not by itself bar a participant that has not yet
+voted in that slot from casting its first Notar vote on a valid, locally replayed
+conflicting candidate (or an intra-window child extending its own voted parent per
+Section 15.4); however, Finalize votes (SOL-CON-0008), cross-window parent-ready
+selection (SOL-CON-0004), and root advancement (SOL-CON-0012) **MUST** bind strictly
+to exact certified blocks.
 
 [SOL-BLK-0005] A certificate never repairs a structurally invalid or unreplayed block.
 If the certified block is absent, incomplete, dead, has the wrong block ID, or freezes
