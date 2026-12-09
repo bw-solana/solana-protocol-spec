@@ -266,8 +266,13 @@ rule.
 
 [SOL-SVM-0027] A malformed table, out-of-range instruction reference, invalid key or
 signature encoding, failed signature, or invalid count/data combination **MUST** fail
-that top-level instruction with the corresponding precompile instruction error, stop
-later instructions, and enter the failed-execution rollback path.
+that top-level instruction with `InstructionError::Custom(v)` (`v in 0..=4`), stop later
+instructions, and enter the `P2` failed-execution rollback path with zero execution CU.
+Only the `InstructionError::Custom(_)` failure disposition is consensus-critical; the
+exact precompile subcode `v` (`0` invalid public key, `1` invalid recovery ID, `2`
+invalid signature, `3` invalid data offsets, `4` invalid instruction-data size in
+Agave; collapsed into `2..=4` in Firedancer) is non-consensus and **MAY** differ across
+implementations.
 
 [SOL-SVM-0028] Precompile signature counts used for fee and block-admission cost
 calculation **MUST** be read from the same active program identifier and instruction
@@ -316,7 +321,7 @@ committed protocol outputs.
 | `AccountBorrowFailed` | requested borrow conflicts with a live borrow |
 | `AccountBorrowOutstanding` | invocation returns while an account borrow remains |
 | `DuplicateAccountOutOfSync` | aliased ABI records produced inconsistent mutations |
-| `Custom(v)` | program-defined `u32` value `v`; program tables below define protocol-owned values |
+| `Custom(v)` | program-defined `u32` value `v`; Chapter 13 defines protocol-owned values, and precompile failures emit `Custom(0..=4)` with non-consensus subcode `v` (SOL-SVM-0027) |
 | `InvalidError` | nonzero SBF return is neither a defined builtin code nor a `u32` custom value |
 | `ExecutableDataModified` | executable account data changed illegally |
 | `ExecutableLamportChange` | executable account lamports changed illegally |
