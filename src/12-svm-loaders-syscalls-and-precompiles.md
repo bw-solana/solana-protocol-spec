@@ -463,8 +463,9 @@ otherwise fails verification.
 | 64 | unsigned remainder | `97/9f` | `D%X` | V0, V1, V3 |
 | 64 | move | `b7/bf` | `X` | V0–V3 |
 
-For an immediate-form row, `X=I`, except V2 unsigned 64-bit PQR immediates use
-`U32(imm)`. An immediate zero divisor is rejected by the verifier. A zero register
+For an immediate-form row, `X=I`, except V2 unsigned 64-bit PQR immediates (`36`, `56`,
+`76`) use `U32(imm)` (`96` `LMUL64_IMM` has opcode bit 7 set and sign-extends `imm` as
+`X=I`). An immediate zero divisor is rejected by the verifier. A zero register
 divisor raises `DivideByZero`; signed `MIN / -1` and `MIN % -1` raise `DivideOverflow`.
 No destination is written on either VM fault; externally the transaction records
 `InstructionError::ProgramFailedToComplete` at the active instruction index and the
@@ -474,7 +475,7 @@ ordinary VM-failure depletion rule in Section 12.8.9 applies.
 
 | Operation | 32-bit immediate/register | 64-bit immediate/register | Exact result |
 |---|---|---|---|
-| low multiply | `86/8e` | `96/9e` | low 32 or 64 bits of the unsigned product |
+| low multiply | `86/8e` | `96/9e` | low 32 or 64 bits of `D*X` (`96` sign-extends `imm`: `X=I`) |
 | unsigned high multiply | — | `36/3e` | bits `[64,128)` of `u128(D)*u128(X)` |
 | signed high multiply | — | `b6/be` | bits `[64,128)` of `i128(I64(D))*i128(I64(X))` |
 | unsigned quotient | `46/4e` | `56/5e` | unsigned `D/X` at the stated width |
