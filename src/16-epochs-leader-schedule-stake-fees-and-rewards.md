@@ -388,10 +388,27 @@ leader_s_v    = gross_s_v - validator_s_v
 For every selected validator, add `validator_s_v` to that vote account's cumulative
 epoch credits. Sum `leader_s_v` over all selected validators and add the sum to the
 crediting block leader's vote account. These values are credit units denominated in
-lamports; vote-account lamports are not minted at this step. The footer timestamp also
-advances a selected vote state's latest vote/timestamp. Signers in a valid footer
-finalization certificate advance their vote-state root and latest vote to the certified
-slot.
+lamports; vote-account lamports are not minted at this step.
+
+Footer vote-state updates run reward-certificate signers strictly before
+finalization-certificate signers before bank freeze:
+
+- For each reward-certificate signer (`slot = s`) and each finalization-certificate signer
+  (`fast_finalize` signers for fast finalization, or `notar ∪ finalize` signers for slow
+  finalization, `slot = final_slot`), compute the backdated slot timestamp
+  `slot_ts_ns = saturating_sub(footer.block_producer_time_nanos, slot_range_duration_nanos(slot + 1..=bank_slot))`
+  using Section 16.6.2's slot-duration regimes (`200 ms/slot` at epoch `E`).
+- Replace the vote state's `votes` deque with the single entry
+  `[LandedVote { latency: 0, lockout: Lockout { slot: max(slot, last_voted_slot, root_slot), confirmation_count: 1 } }]`,
+  and set `last_timestamp = { slot, timestamp: trunc(slot_ts_ns / 10^9) }` strictly if
+  `trunc(slot_ts_ns / 10^9) > old.last_timestamp.timestamp` (so when both a reward and
+  finalization update touch the same vote account and truncate to the same integer second,
+  the reward update runs first and `last_timestamp.slot` stays `s`).
+- Finalization-certificate signers additionally advance `root_slot` to
+  `max(old_root_slot, final_slot)` (or `final_slot` if unset).
+- Serialize the updated V4 vote state with zero-padded trailing bytes across the
+  account's full buffer (unlike Vote Program transactions in Section 13.3.3, which
+  preserve trailing bytes).
 
 [SOL-EPO-0014] A reward certificate **MUST** refer to exactly `current_slot - 8`, use
 the rank and stake map for that reward slot, use the Section 9 base-2 bitmap encoding, and have a
