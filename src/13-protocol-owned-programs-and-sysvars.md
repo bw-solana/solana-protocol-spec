@@ -290,7 +290,18 @@ vote-account bytes.
 
 Authority-kind is `LE(0,4)` for a voter, `LE(1,4)` for a withdrawer, or
 `LE(2,4) || bls_key[48] || proof_of_possession[96]` for a BLS voter. A seed string uses
-`length:u64 || UTF-8 bytes` and is at most 32 bytes.
+`length:u64 || UTF-8 bytes` and is at most 32 bytes. Across all four `Authorize*`
+instructions in epoch `E`, if the decoded V4 vote account already has a BLS voter key,
+`LE(0,4)` (`Voter`) fails with `InvalidInstructionData` before checking the current
+authority signature. For `LE(2,4)` (`VoterWithBLS`), `*Checked*` variants still require
+the new-authority signer at account index `3` first (`MissingRequiredSignature`); after
+decoding the vote state, the program charges the additional `34,500` CU and runs Section
+5.7 proof-of-possession verification (`InvalidArgument` on failure) before checking the
+current authority signature (`MissingRequiredSignature`) or `TooSoonToReauthorize`
+(`Custom(5)`). On success, `VoterWithBLS` inserts the new Ed25519 voter at
+`Clock.leader_schedule_epoch + 1` (checked-add overflow -> `InvalidAccountData`;
+existing entry -> `TooSoonToReauthorize`) and overwrites the V4 BLS voter key
+immediately.
 
 UpdateCommissionCollector's conventional accounts are 0 vote `W`, 1 new collector `W`,
 and 2 authorized withdrawer `S`. As for Vote dispatch generally, first borrow account 0
