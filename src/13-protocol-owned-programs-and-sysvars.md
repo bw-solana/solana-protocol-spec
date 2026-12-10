@@ -359,7 +359,7 @@ capacity and remain committed by the account hash.
 | `[164,172)`, `[172,180)` | activation/deactivation epoch | two `u64`; `u64::MAX` means bootstrap activation or no deactivation; tag 2 |
 | `[180,188)` | reserved rate | eight bytes retained for compatibility; tag 2 |
 | `[188,196)` | credits observed | vote credits `u64`; tag 2 |
-| `[196,197)` | flags | bit 0 means fully activate before deactivation; bits 1–7 zero; tag 2 |
+| `[196,197)` | flags | deprecated `Redelegate`-era `u8` (tag 2); any byte is accepted on decode and ignored by `Deactivate` (preserved by `Deactivate`/`DeactivateDelinquent`/`Authorize`/`SetLockup`/`Split`, bitwise-ORed in `ActivationEpoch` `Merge`, zeroed by new `DelegateStake`/`FullyActive` `Merge`/`MoveStake`) |
 | remaining through byte 200 | unused capacity | preserved/zero-filled by canonical state writes |
 
 Stake instructions use `FIXINT-LE`: a `u32` discriminant followed by the payload below.
@@ -394,7 +394,7 @@ Split, SetLockup, SetLockupChecked, and instructions 13–17 have only one form.
 | 2 | DelegateStake | stake `W`; vote; Clock, StakeHistory, unused StakeConfig `[legacy only]`; staker `S`. Require tag 1 or eligible tag 2, valid vote state, and delegation at least 1,000,000,000 lamports after `Rent::minimum_balance(200)`; set voter, stake, activation epoch, no-deactivation, and observed credits. |
 | 3 | Split: `u64` lamports | source stake `W`; uninitialized destination `W`; staker `S`. Preserve Meta/delegation proportionally; each nonzero delegated remainder satisfies minimum delegation and each account preserves `Rent::minimum_balance(200)`. |
 | 4 | Withdraw: `u64` lamports | stake `W`; recipient `W`; Clock, StakeHistory `[legacy only]`; withdrawer `S`; optional custodian `S`. Withdraw only lamports not effective/activating stake and not required reserve unless closing; enforce lockup. |
-| 5 | Deactivate | stake `W`; Clock `[legacy only]`; staker `S`. Require delegated state and no prior deactivation; set deactivation to current epoch, subject to flag. |
+| 5 | Deactivate | stake `W`; Clock `[legacy only]`; staker `S`. Require delegated state and no prior deactivation (else `Custom(2)`); set deactivation to current epoch (ignoring `flags`; `Custom(15)` is never emitted). |
 | 6 | SetLockup: LockupArgs | stake `W`; authority `S`. While lockup is in force require current custodian; otherwise require withdrawer; replace each present field. |
 | 7 | Merge | destination `W`; source `W`; Clock, StakeHistory `[legacy only]`; staker `S`. Require identical authorities/lockup and compatible inactive, activating, or active delegations; active voter and credits must match; add balances/delegation checked and drain source. |
 | 8 | AuthorizeWithSeed | stake `W`; base `S`; Clock `[legacy only]`; optional custodian `S`. Derive current authority by Section 5.5 seed form, then apply disc. 1. |
@@ -425,7 +425,7 @@ its custodian signed. Stake mutations other than reward redemption fail with
 | 3 | TooSoonToRedelegate | 12 | InsufficientDelegation |
 | 4 | InsufficientStake | 13 | RedelegateTransientOrInactiveStake |
 | 5 | MergeTransientStake | 14 | RedelegateToSameVoteAccount |
-| 6 | MergeMismatch | 15 | RedelegatedStakeMustFullyActivateBeforeDeactivationIsPermitted |
+| 6 | MergeMismatch | 15 | RedelegatedStakeMustFullyActivateBeforeDeactivationIsPermitted (unused; never emitted) |
 | 7 | CustodianMissing | 16 | EpochRewardsActive |
 | 8 | CustodianSignatureMissing |  |  |
 
