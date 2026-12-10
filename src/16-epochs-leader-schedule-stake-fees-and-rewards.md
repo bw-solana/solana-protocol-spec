@@ -385,10 +385,17 @@ validator_s_v = floor(gross_s_v / 2)
 leader_s_v    = gross_s_v - validator_s_v
 ```
 
-For every selected validator, add `validator_s_v` to that vote account's cumulative
-epoch credits. Sum `leader_s_v` over all selected validators and add the sum to the
-crediting block leader's vote account. These values are credit units denominated in
-lamports; vote-account lamports are not minted at this step. The footer timestamp also
+For every selected validator whose live vote account exists and decodes as an initialized
+vote state at slot `s+8`, add `validator_s_v` to that vote account's cumulative epoch
+credits when `validator_s_v > 0` (skipping the `epoch_credits` write when
+`validator_s_v == 0`), and include its `leader_s_v` in the leader sum. If a selected
+validator's live vote account is absent, closed, or uninitialized at slot `s+8`, skip
+that validator entirely and omit its `leader_s_v` from the leader sum (without
+invalidating the certificate). When the resulting leader sum is nonzero and the crediting
+block leader's live vote account exists and decodes as initialized, add the sum to the
+leader's cumulative epoch credits; otherwise silently skip the leader credit update.
+These values are credit units denominated in lamports; vote-account lamports are not
+minted at this step. The footer timestamp also
 advances a selected vote state's latest vote/timestamp. Signers in a valid footer
 finalization certificate advance their vote-state root and latest vote to the certified
 slot.
