@@ -422,10 +422,29 @@ gross_j = floor(u128(earned_j) * u128(effective_stake_j_r)
 ```
 
 The denominator is captured at the end of rewarded epoch `r` for the admitted vote
-account. A missing or zero denominator, a missing distribution vote account, a record
+account. Before matching the rewarded-epoch record or checking effective/activating
+status, two unconditional zero-reward forced-credit rules apply (with
+`remove_inactive_stakes` inactive in epoch `E`):
+
+1. **Credits-rewind forced update:** Let `credits_in_vote` be the vote account's current
+   cumulative credits (`0` if `epoch_credits` is empty). If
+   `credits_in_vote < credits_observed`, unconditionally rewind `credits_observed` to
+   `credits_in_vote` with `staker_j = voter_j = 0`, enqueue the stake account as a
+   planned update (counted in `N` in Section 16.6.5), and rewrite the stake account
+   during distribution — even if the delegation is inactive or deactivated.
+2. **Activation-epoch forced update:** If `activation_epoch == r`, unconditionally emit a
+   zero-reward planned update (`staker_j = voter_j = 0`, counted in `N` in Section 16.6.5)
+   updating `credits_observed` to the computed `new_credits_observed` — bypassing both
+   the active/activating guard (so inactive same-epoch `activation_epoch ==
+   deactivation_epoch == r` delegations still update `credits_observed`) and the
+   changed-credits guard (so unchanged `new_credits_observed == credits_observed`
+   delegations are still enqueued and counted in `N`).
+
+Otherwise, a missing or zero denominator, a missing distribution vote account, a record
 for another epoch, zero earned credits, or zero effective delegation yields no payout.
-For an active or activating delegation, Alpenglow still advances `credits_observed` to
-the record's final credits when an integer-floor result is zero.
+For an active or activating delegation with `new_credits_observed != credits_observed`,
+Alpenglow still advances `credits_observed` to the record's final credits when an
+integer-floor result is zero.
 
 Commission is deliberately delayed. For distribution epoch `d` and rewarded epoch `r`,
 select the commission for a vote address in this order:
@@ -467,8 +486,9 @@ missing; such updates are counted in `N` (Section 16.6.5).
 
 [SOL-EPO-0015] Each gross delegation reward **MUST** be the exact `u128`
 multiply-and-floor result above, using effective stake and the stored per-vote-account
-denominator for the rewarded epoch. Epoch credits **MUST** advance under the zero-reward
-credit rules above so old credits cannot be redeemed in a later epoch.
+denominator for the rewarded epoch. `credits_observed` **MUST** be updated and enqueued
+under the credits-rewind, activation-epoch, and active/activating zero-reward rules above
+so old credits cannot be redeemed in a later epoch and partition counts `N` match.
 
 [SOL-EPO-0016] The commission rate **MUST** come from the delayed snapshot selection
 above and **MUST** use the remainder-preserving split. Commission **MUST** be credited
