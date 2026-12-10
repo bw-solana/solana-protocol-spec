@@ -338,7 +338,13 @@ Vote instruction decode and account-count/signature checks precede these semanti
 errors. Because tower updates are rejected in epoch `E`, no epoch-`E` instruction reaches
 the tower, SlotHashes, lockout, or timestamp errors above through a tower update.
 Authority/owner/account-data failures use the exact standard `InstructionError` from
-Section 12.7.
+Section 12.7, with the following Vote-state initialization semantics: on every active
+non-initialize Vote instruction, discriminant `0` (`Uninitialized`) is rejected during
+deserialization with `InvalidAccountData` (not `UninitializedAccount`); `V4` (`3`) is
+unconditionally treated as initialized; and only legacy `V1_14_11` (`1`) or `V3` (`2`)
+accounts whose `authorized_voters` map is empty are treated as uninitialized (returning
+`UninitializedAccount` on non-initialize instructions and permitting re-initialization
+to `V4` by `InitializeAccount` when the account length is `3,762` bytes).
 
 ### 13.3.4 Stake Program v5
 
