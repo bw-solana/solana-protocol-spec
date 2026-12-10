@@ -404,7 +404,7 @@ Split, SetLockup, SetLockupChecked, and instructions 13–17 have only one form.
 | 12 | SetLockupChecked | stake `W`; current authority `S`; optional new custodian `S`. Apply disc. 6 and take a present custodian from account 2. |
 | 13 | GetMinimumDelegation | none. Set return data to `LE(1,000,000,000,8)`. |
 | 14 | DeactivateDelinquent | stake `W`; delinquent vote; reference vote. Require stake voter match, the reference voted within the last five epochs, and delinquent did not; set current deactivation epoch. |
-| 15 | Redelegate | inactive in `E`; return `InvalidInstructionData`. |
+| 15 | Redelegate | inactive in `E`; return `Custom(16)` while `EpochRewards` is active, otherwise `InvalidInstructionData`. |
 | 16 | MoveStake: `u64` lamports | active source `W`; active or inactive destination `W`; staker `S`. Require identical Meta, fully active source, compatible voter/credits, minimum source remainder and destination delegation; move only active stake. |
 | 17 | MoveLamports: `u64` lamports | fully active/inactive source `W`; mergeable destination `W`; staker `S`. Require identical Meta and move only lamports above delegated backing and `Rent::minimum_balance(200)`. |
 
@@ -412,8 +412,9 @@ Effective, activating, and deactivating amounts are computed from the Delegation
 and StakeHistory by Section 16.4 before any withdraw, split, merge, delinquent
 deactivation, move, or reward operation. A lockup is in force when
 `lockup.unix_timestamp > Clock.unix_timestamp` or `lockup.epoch > Clock.epoch`, unless
-its custodian signed. Stake mutations other than reward redemption fail with
-`Custom(16)` while EpochRewards is active.
+its custodian signed. Every Stake instruction other than `GetMinimumDelegation`
+(including `Redelegate`) fails with `Custom(16)` immediately after instruction decode
+while EpochRewards is active.
 
 **Normative table. Stake custom-error domain.**
 
@@ -429,9 +430,21 @@ its custodian signed. Stake mutations other than reward redemption fail with
 | 7 | CustodianMissing | 16 | EpochRewardsActive |
 | 8 | CustodianSignatureMissing |  |  |
 
-All other failures use the exact standard `InstructionError` named by the failed
-predicate: owner, state bytes, account count, signature, authority, funds, rent, or
-checked arithmetic are tested in that order after instruction decode. Stake reward
+Post-decode validation order and `ProgramError` mapping follow the deployed Core-BPF
+v5.1.0 handlers rather than a single global order: account acquisition
+(`NotEnoughAccountKeys`) precedes owner/state checks in every handler;
+`Initialize`/`InitializeChecked` test data length `!= 200` (`InvalidAccountData`) before
+owner; `Withdraw`, `InitializeChecked`, `AuthorizeChecked`, `AuthorizeCheckedWithSeed`,
+`SetLockupChecked`, `MoveStake`, and `MoveLamports` check required signatures
+(`MissingRequiredSignature`) before owner; and `Split` tests
+`split_lamports == 0 || split_lamports > source.lamports` (`InsufficientFunds`) before
+reading source owner/state. Non-obvious standard-error mappings: wrong vote-account
+owner returns `IncorrectProgramId` (checked before stake owner); signed wrong authority
+returns `MissingRequiredSignature` (never `IncorrectAuthority`); below-rent balances in
+`Initialize`/`Split` return `InsufficientFunds` (never `AccountNotRentExempt`); and
+`MoveStake`/`MoveLamports` return `InvalidInstructionData` for non-writable or identical
+source/destination accounts and `InvalidArgument` for zero move amount, insufficient
+stake/free lamports, or sub-minimum delegation failures. Stake reward
 redemption uses the vote-credit and commission algorithm in Section 16.6. An ordinary
 zero-lamport reward does not advance `credits_observed`; only the activation-epoch and
 credits-rewind forced updates named there do so without a payout.
