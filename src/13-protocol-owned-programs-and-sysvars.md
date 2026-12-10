@@ -216,8 +216,9 @@ invocation in `d` and become resolvable in the child slot.
 Vote-account data is a Section 5.3 fixed-integer enum followed by unused account
 capacity. Its first four bytes are a little-endian state discriminant: `0`
 Uninitialized, `1` V1_14_11, `2` V3, or `3` V4. The decoder permits unused trailing
-bytes. Serialization overwrites the encoded prefix but preserves any remaining account
-bytes, which therefore remain part of the account hash.
+bytes. Serialization overwrites the encoded prefix and preserves any remaining account
+bytes, which therefore remain part of the account hash, except that a full `Withdraw`
+zero-fills the entire account data buffer without resizing.
 
 The component encodings used below are:
 
@@ -243,8 +244,12 @@ field sequences after the four-byte state discriminant are:
 | V1_14_11 (`1`) | 3,731 bytes | `node[32], withdrawer[32], commission:u8, vote_count:u64, vote_count Lockout records, optional root_slot, authorized-voter map, prior-voter ring, epoch credits, block timestamp` |
 | V3 (`2`) | 3,762 bytes | `node[32], withdrawer[32], commission:u8, vote_count:u64, vote_count LandedVote records, optional root_slot, authorized-voter map, prior-voter ring, epoch credits, block timestamp` |
 
-Every successful epoch-`E` Vote-program mutation stores V4 and grows a shorter legacy
-account to 3,762 bytes only if its balance is rent-exempt at that length. The V4 prefix
+Every successful epoch-`E` Vote-program mutation other than `Withdraw` stores V4 and grows
+a shorter legacy account to 3,762 bytes only if its balance is rent-exempt at that length.
+A partial `Withdraw` checks rent exemption at the vote account's current data length,
+updates only lamports, and leaves legacy account bytes and length unchanged; a full
+`Withdraw` (remaining balance `0`) zero-fills the entire account data buffer
+(`Uninitialized`, discriminant `0`) without resizing. The V4 prefix
 after discriminant `3` is:
 
 **Normative table.**
@@ -314,7 +319,9 @@ V4 fields as specified by Chapters 15 and 16.
 
 [SOL-PRG-0013] The Vote program **MUST** accept only the epoch-`E` instruction forms
 above, reject the tower forms listed above with `InvalidInstructionData`, decode legacy
-account states exactly, store every successful mutation as V4, and enforce the named
+account states exactly, store every successful mutation other than `Withdraw` as V4
+(leaving data and length unchanged on partial `Withdraw`, and zero-filling the entire
+account buffer without resizing on full `Withdraw`), and enforce the named
 authority, rent, withdrawal, and commission rules without partially updating the vote
 account on failure.
 
