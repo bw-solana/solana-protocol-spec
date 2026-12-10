@@ -290,7 +290,17 @@ vote-account bytes.
 
 Authority-kind is `LE(0,4)` for a voter, `LE(1,4)` for a withdrawer, or
 `LE(2,4) || bls_key[48] || proof_of_possession[96]` for a BLS voter. A seed string uses
-`length:u64 || UTF-8 bytes` and is at most 32 bytes.
+`length:u64 || UTF-8 bytes` and is decoded up to the 1,232-byte instruction-data limit
+rather than rejected at 32 bytes during decode. In `AuthorizeWithSeed` (`10`) and
+`AuthorizeCheckedWithSeed` (`11`), the program invokes `create_with_seed` only when
+instruction account `2` (`base`) is a signer: if account `2` is not a signer, seed and
+`derived_owner` validation are skipped and `authorize` runs with an empty signer set (so
+`VoterWithBLS` still charges its `34,500` CU and checks PoP before the missing-signer
+failure); if account `2` is a signer, `seed.len() > 32` fails with `Custom(0)`
+(`PubkeyError::MaxSeedLengthExceeded`) and a `derived_owner` whose trailing 21 bytes
+equal `ASCII("ProgramDerivedAddress")` fails with `Custom(2)`
+(`PubkeyError::IllegalOwner`), otherwise `SHA256(base || seed || derived_owner)` is
+passed as the sole signer to `authorize`.
 
 UpdateCommissionCollector's conventional accounts are 0 vote `W`, 1 new collector `W`,
 and 2 authorized withdrawer `S`. As for Vote dispatch generally, first borrow account 0
@@ -336,7 +346,10 @@ account on failure.
 
 Vote instruction decode and account-count/signature checks precede these semantic
 errors. Because tower updates are rejected in epoch `E`, no epoch-`E` instruction reaches
-the tower, SlotHashes, lockout, or timestamp errors above through a tower update.
+the tower, SlotHashes, lockout, or timestamp errors above through a tower update;
+however, `AuthorizeWithSeed` and `AuthorizeCheckedWithSeed` still emit `Custom(0)` and
+`Custom(2)` on signed `create_with_seed` failures (`MaxSeedLengthExceeded` and
+`IllegalOwner`, colliding numerically with `VoteTooOld` and `SlotHashMismatch`).
 Authority/owner/account-data failures use the exact standard `InstructionError` from
 Section 12.7.
 
