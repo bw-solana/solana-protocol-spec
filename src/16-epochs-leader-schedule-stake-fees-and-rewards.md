@@ -428,11 +428,13 @@ For an active or activating delegation, Alpenglow still advances `credits_observ
 the record's final credits when an integer-floor result is zero.
 
 Commission is deliberately delayed. For distribution epoch `d` and rewarded epoch `r`,
-select the commission for a vote address in this order:
+select the commission for each vote address independently in this per-pubkey fallback
+order:
 
 1. its vote state in the epoch-stakes snapshot stored under key `r` (the snapshot made
    at the beginning of the epoch preceding `r`);
-2. if unavailable because of a discontinuous bank history, its snapshot under key `d`;
+2. otherwise (if snapshot `r` is absent or does not contain that vote address, regardless
+   of bank-history continuity), its vote state in the epoch-stakes snapshot under key `d`;
 3. otherwise, its state in the distribution vote-account map.
 
 For a V4 state, `c` is its inflation commission in basis points. For a legacy state,
