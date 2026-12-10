@@ -255,8 +255,8 @@ after discriminant `3` is:
 | 2 | authorized withdrawer | 32 bytes |
 | 3 | inflation-rewards collector | 32 bytes |
 | 4 | block-revenue collector | 32 bytes |
-| 5 | inflation commission | `u16` basis points, `0..=10000` |
-| 6 | block-revenue commission | `u16` basis points, `0..=10000` |
+| 5 | inflation commission | unconstrained `u16` basis points (clamped to `0..=10000` at reward payout per Section 16.6.4; not range-checked on write, legacy conversion, or decode) |
+| 6 | block-revenue commission | unconstrained `u16` basis points (not range-checked on decode; writes for kind `1` are inactive in epoch `E`) |
 | 7 | pending delegator rewards | `u64` |
 | 8 | BLS voter key | option tag and, when present, 48 compressed BLS12-381 G1 bytes |
 | 9 | landed votes | `count:u64`, then that many LandedVote records, oldest first; at most 31 |
