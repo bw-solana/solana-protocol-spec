@@ -69,7 +69,7 @@ numbered sections, not the source files.
 | copied-input memory and writeback | `program-runtime/src/serialization.rs` | `src/flamenco/runtime/program/fd_bpf_loader_serialization.c` |
 | hash aliasing and staged syscall compute | `syscalls/src/lib.rs`; `syscalls/src/logging.rs`; `program-runtime/src/cpi.rs` | `src/flamenco/vm/syscall/fd_vm_syscall_hash.c`; `fd_vm_syscall_util.c`; `fd_vm_syscall_cpi.c` in the same directory |
 | nonce eligibility and program-ID demotion | pinned SDK dependencies above; `runtime/src/bank/check_transactions.rs` | `src/flamenco/runtime/program/fd_system_program_nonce.c`; `src/flamenco/runtime/fd_runtime.c` |
-| Vote instruction 17 | `programs/vote/src/vote_processor.rs`; `programs/vote/src/vote_state/mod.rs`: `update_commission_collector` | `src/flamenco/runtime/program/vote/fd_vote_program.c` |
+| Vote instruction 17 | `programs/vote/src/vote_processor.rs`; `programs/vote/src/vote_state/mod.rs`: `update_commission_collector` | `src/flamenco/runtime/program/fd_vote_program.c` |
 | block-ID repair | `core/src/repair/serve_repair.rs`; `core/src/repair/standard_repair_handler.rs` | `src/discof/repair/fd_repair.h` |
 | ContactInfo endpoint filtering | `gossip/src/contact_info.rs`: `sanitize_entries`, `sanitize_socket`, `TryFrom<ContactInfoLite>` | `src/flamenco/gossip/fd_gossip_message.c` |
 | fee-payer rent-failure disposition | `svm/src/account_loader.rs`: `validate_fee_payer`; `svm/src/rent_calculator.rs` | `src/flamenco/runtime/fd_executor.c` |
