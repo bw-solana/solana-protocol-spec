@@ -189,7 +189,7 @@ different indexed labels. In particular, EpochSlots is a logical union only when
 consumed: decode each surviving indexed value, union selected slots for the origin,
 remove duplicates, and order the resulting slots ascending.
 
-Wallclock admission windows, insertion-order response selection, retention timeouts,
+Wallclock admission windows, pull-response selection order, retention timeouts,
 and Bloom-filter retention are receiver policy. Section 19.4 documents an
 implementation-specific profile for peers communicating with such a receiver. Local
 time and receipt history are not replicated state; a different safe retention or
