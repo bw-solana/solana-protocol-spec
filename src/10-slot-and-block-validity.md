@@ -27,8 +27,9 @@ of required data or parity is incomplete, while a failed structural, authenticat
 PoH, transaction, execution, or commitment rule is invalid.
 
 [SOL-BLK-0002] Two different authenticated byte strings with the same
-`(slot,index,shred-type)` identity **MUST** be treated as duplicate/equivocation
-evidence and **MUST NOT** be spliced into one candidate block.
+`(slot,index,shred-type)` identity, compared excluding any unauthenticated 64-byte
+retransmitter-signature trailer (`[SOL-SHD-0013]`), **MUST** be treated as
+duplicate/equivocation evidence and **MUST NOT** be spliced into one candidate block.
 
 The same slot participates in several typed identities. They are not interchangeable:
 
@@ -36,7 +37,7 @@ The same slot participates in several typed identities. They are not interchange
 
 | Domain | Exact key | Binding rule |
 |---|---|---|
-| shred equivocation | `(slot:u64, index:u32, shred_type)` | two authenticated unequal shred byte strings at the same key are conflicting evidence |
+| shred equivocation | `(slot:u64, index:u32, shred_type)` | two authenticated unequal shred byte strings (excluding any 64-byte retransmitter-signature trailer) at the same key are conflicting evidence |
 | reconstructed candidate | `(slot:u64, parent_slot:u64, block_id[32])` | the ordered FEC roots and parent commitment produce the Section 14.5 block ID |
 | frozen execution result | `(slot:u64, block_id[32], bank_hash[32])` | replay must produce the bank hash committed by that candidate's footer |
 | consensus vote or certificate | `(kind,slot,block_id)` for block-bearing kinds; `(kind,slot)` otherwise | stake and signatures accumulate only for the exact typed target |
