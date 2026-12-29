@@ -83,11 +83,13 @@ used by Chapters 7 and 11.
 
 ### 13.3.1 System program
 
-System-program instruction data is a Section 5.3 fixed-integer enum. It begins with the
-`u32` little-endian discriminant below. A `string` is
-`length:u64 || length UTF-8 bytes`, has no terminator, and is limited to 32 bytes for a
-derivation seed. Public keys are 32 raw bytes. The decoder permits trailing
-instruction-data bytes after a complete variant.
+System-program instruction data is a Section 5.3 fixed-integer enum decoded with a
+`1,232`-byte deserialization cap: trailing bytes after a complete variant are permitted,
+but any variant whose decoded fields require more than `1,232` bytes fails decoding with
+`InvalidInstructionData`. It begins with the `u32` little-endian discriminant below. A
+`string` is `length:u64 || length UTF-8 bytes` with no terminator (decoded up to the
+`1,232`-byte instruction cap; address derivation rejects seeds longer than 32 bytes
+during execution). Public keys are 32 raw bytes.
 
 **Normative table.**
 
