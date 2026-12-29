@@ -169,8 +169,9 @@ execution or fee-only loading failure.
 [SOL-STA-0017] Top-level instructions **MUST** execute in message order and processing
 **MUST** stop at the first instruction error.
 
-[SOL-STA-0018] At every successfully returned instruction boundary, the sum of lamports
-across that instruction's transaction accounts **MUST** equal the sum on entry, and
+[SOL-STA-0018] On every CPI push (after account synchronization, `[SOL-SVM-0020]`) and
+at every successfully returned instruction boundary, the sum of lamports across the
+instruction's transaction accounts **MUST** equal the sum on entry, and on return
 outstanding account-data borrows **MUST** be released; violation **MUST** fail the
 transaction.
 
