@@ -198,9 +198,11 @@ local preference as evidence that either stake predicate passed.
 A validator emits a Notar vote only after the exact candidate has passed replay and the
 parent rule in Section 15.4. On observing a Notar certificate for block `b`, it may emit
 Finalize for `b.slot` only if its persisted first vote for that slot was Notar for exact
-`b`, it has not already finalized the slot, and the leader window has not entered a
-conflicting skip/fallback state. Finalize names only the slot because the prerequisite
-local Notar vote binds the block.
+`b`, it has not already finalized the slot, and `b.slot` itself has not entered a
+conflicting skip or fallback state (the `bad_window` guard is tracked per-slot, so
+skipping later unvoted slots in the same 4-slot leader window does not prevent
+finalizing an earlier Notar-voted slot). Finalize names only the slot because the
+prerequisite local Notar vote binds the block.
 
 **Informative diagram.**
 
