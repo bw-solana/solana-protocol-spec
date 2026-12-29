@@ -131,9 +131,10 @@ account-info records, more than 16 signer-seed groups, or instruction data longe
 NOT** exceed 64 entries.
 
 [SOL-SVM-0018] CPI **MUST NOT** directly target the Native Loader, a BPF loader, an
-active signature precompile, or an upgradeable-loader management instruction outside the
-Section 13.3.8 allowlist. In this rule “a BPF loader” means the deprecated or current
-non-upgradeable loader, not the Upgradeable Loader's four permitted instructions.
+active signature precompile, or an upgradeable-loader instruction failing the Section
+13.3.8 allowlist check (`!data.is_empty()` and `data[0] in {3, 4, 5, 7}`). In this rule
+“a BPF loader” means the deprecated or current non-upgradeable loader, not the
+Upgradeable Loader.
 
 [SOL-SVM-0019] Before entering a callee and after returning to its caller, the runtime
 **MUST** synchronize every shared account's lamports, data, owner, and permitted length
