@@ -74,7 +74,10 @@ specified by Chapters 13 and 16.
 
 [SOL-STA-0007] Every feature-dependent branch used by child-bank construction,
 transaction processing, or freeze **MUST** be selected from the parent-derived bank's
-activation state at this slot.
+activation state at this slot, except that on the final slot `s` of an epoch
+(`epoch(s) != epoch(s+1)`), Upgradeable BPF Loader deployment validation uses the
+upcoming `slot + 1` deployment environment (treating recognized pending tag-0 features
+as active; see `[SOL-SVM-0002]`).
 
 Footer-clock and reward formulas are owned by Chapters 13 and 16; this
 chapter fixes their position in the transition.

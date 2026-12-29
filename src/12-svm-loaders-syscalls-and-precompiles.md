@@ -13,7 +13,11 @@ compute-unit consumption, account changes, return data, and consensus-visible er
 
 [SOL-SVM-0002] The runtime **MUST** select the accepted SBF versions, VM configuration,
 loader behavior, syscall registry, precompile set, compute schedule, stack-depth rule,
-and feature branches from the bank in which the instruction executes.
+and feature branches from the bank in which the instruction executes, except that on the
+final slot `s` of an epoch (`epoch(s) != epoch(s+1)`), Upgradeable BPF Loader deployment
+validation (`DeployWithMaxDataLen` and `Upgrade`) **MUST** use the upcoming `slot + 1`
+`ProgramEnvironment` (treating recognized pending tag-0 features in parent bank state as
+active for deployment-time SBF bounds and syscall registration).
 
 ## 12.2 Program resolution and loading
 
