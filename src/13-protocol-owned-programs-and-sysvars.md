@@ -932,8 +932,13 @@ during execution; it is not loaded from the parent account database.
 | final field | current top-level instruction index `u16` in the last two data bytes |
 
 Every offset points at the corresponding record's account count. Records are stored in
-top-level message order and account metas retain instruction order. All counts, offsets,
-and total size must fit `u16`.
+top-level message order and account metas retain instruction order. All counts (`N`, `A`,
+`D`) and each instruction record's starting byte offset **MUST** fit `u16` (`<= 65,535`);
+the total serialized size is not capped at `65,535` (the last record and final index may
+extend past byte `65,535`). If any instruction's start offset exceeds `65,535`, Phase-9
+account loading **MUST** abort at the instructions sysvar's `K`-order position with
+`TransactionError::MaxLoadedAccountsDataSizeExceeded` (`P1`, recording the meter `total`
+accumulated before this key per Section 7.7.1).
 
 [SOL-PRG-0021] When the instructions-sysvar key is present in a transaction, account
 loading **MUST** synthesize its data from that transaction's complete top-level
