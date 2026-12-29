@@ -424,13 +424,15 @@ exceeding the transaction's loaded-account-data limit **MUST** stop loading with
 `TransactionError::MaxLoadedAccountsDataSizeExceeded`.
 
 [SOL-TXN-0029] A top-level program account **MUST** exist and be owned by an active
-native or SBF loader accepted by the protocol configuration. The account's legacy
-`executable` Boolean is not an invocation gate in epoch `E` and **MUST NOT** by itself
-cause `AccountNotExecutable` or `InvalidProgramForExecution`. A missing program account
-is `TransactionError::ProgramAccountNotFound`; an owner outside the active native/SBF
-loader set is `TransactionError::InvalidProgramForExecution` during loading. A
-native-loader-owned identifier absent from the builtin registry, or an SBF program whose
-loader state or bytes cannot be resolved for the invoking slot, passes loading and is
+native or SBF loader accepted by the protocol configuration, or by the reserved
+`LoaderV4` address (Section 13.2). The account's legacy `executable` Boolean is not an
+invocation gate in epoch `E` and **MUST NOT** by itself cause `AccountNotExecutable` or
+`InvalidProgramForExecution`. A missing program account is
+`TransactionError::ProgramAccountNotFound`; an owner outside that loader set is
+`TransactionError::InvalidProgramForExecution` during loading. A native-loader-owned
+identifier absent from the builtin registry, a `LoaderV4`-owned program (while
+`LoaderV4` is inactive), or an SBF program whose loader state or bytes cannot be
+resolved for the invoking slot passes loading and is
 `TransactionError::InstructionError(i, InstructionError::UnsupportedProgramId)` when
 instruction `i` is invoked.
 
