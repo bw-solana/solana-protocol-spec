@@ -21,14 +21,13 @@ recognized feature remains inactive.
 
 ## 17.2 Active and pending state
 
-For bank slot `s`, begin with the parent's active feature-address set. For every
-recognized address not yet active, load its account from the bank's fixed-root account
-view and decode it as Section 17.1.
+At genesis, snapshot restoration, and epoch boundaries (bank slot `s`), load each
+not-yet-active recognized feature account and decode it per Section 17.1. Ordinary
+non-boundary child banks inherit the parent's active feature set without rescanning.
 
-[SOL-FTR-0002] At ordinary bank construction or snapshot restoration, a recognized
-feature whose decoded activation slot is `a` **MUST** enter the active set exactly when
-`s >= a`; a pending feature (tag 0) **MUST NOT** enter the active set at an ordinary
-non-boundary bank.
+[SOL-FTR-0002] At genesis or snapshot restoration, a recognized feature whose decoded
+activation slot is `a <= s` **MUST** enter the active set; a pending feature (tag 0)
+**MUST NOT** enter the active set at an ordinary non-boundary bank.
 
 [SOL-FTR-0003] At the first bank of an epoch, every recognized pending feature **MUST**
 enter the active set with activation slot equal to that boundary bank's slot, and its
