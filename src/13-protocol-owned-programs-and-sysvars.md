@@ -463,7 +463,7 @@ and replaces the account prefix; there is no instruction discriminant.
 | 3 | If the current signer list is empty, account 0 must sign (`MissingRequiredSignature`). |
 | 4 | Maintain `counter = 0` and visit incoming `is_signer == true` records in order. For each record, unconditionally increment `counter += 1` first (advancing past one instruction-account slot even when `signer == accounts[0].key`). If `signer == accounts[0].key`, require `accounts[0]` to sign and skip the initialized current-signer-set membership check; otherwise require `accounts[counter]` to exist with the same key and signer privilege and, on an initialized config, to occur in the current signer set. First failure is `MissingRequiredSignature`. |
 | 5 | Duplicate `(key,is_signer)` records are `InvalidArgument`. If the number of current signer records exceeds the number supplied, return `MissingRequiredSignature`. |
-| 6 | If account data length is smaller than instruction-data length, return `InvalidInstructionData`; otherwise copy the complete instruction bytes to offset zero and leave the remaining account bytes unchanged. |
+| 6 | If account data length is smaller than instruction-data length, return `InvalidInstructionData`. Next, if account 0 is not writable, return `InstructionError::Custom(0)` (`ConfigError::ReadonlyDataModified`, even when the incoming bytes match existing account data). Otherwise copy the complete instruction bytes to offset zero and leave the remaining account bytes unchanged. |
 
 The fixed Core-BPF behavior consumes SBF compute under Chapter 12; the former native
 450-CU dispatch constant is not applied. This transition is the only Config instruction
