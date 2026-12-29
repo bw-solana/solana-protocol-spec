@@ -182,9 +182,10 @@ or any trailing shred in that component.
 [SOL-SHD-0017] A slot **MUST** be considered shred-complete only when data indices begin
 at zero, are consecutive through a unique LAST_IN_SLOT shred, and every component
 boundary needed to decode the concatenated Entry batches is present. A zero-entry
-component or unconsumed bytes after a decoded entry batch **MUST** invalidate the
-candidate; padding outside each data shred's declared `size` never enters the deshredded
-component.
+component that does not decode as a valid block marker **MUST** invalidate the
+candidate; receivers **MUST** ignore trailing bytes remaining inside the deshredded
+component buffer after a decoded Entry batch or block marker (padding outside each data
+shred's declared `size` never enters the deshredded component).
 
 An ordinary DATA_COMPLETE component is independently framed as exactly one
 `ENTRY` outer sequence:
@@ -195,7 +196,7 @@ An ordinary DATA_COMPLETE component is independently framed as exactly one
 |---:|---|---|
 | 0 | `entry_count` | `u64` little-endian; `1..=component_bytes/48` in epoch `E` |
 | 8 | Entries | exactly `entry_count` consecutive Section 8.3 Entry records |
-| end | trailing bytes | none |
+| end | trailing bytes | ignored by receivers after the declared `entry_count` Entries |
 
 The active fixed-FEC rule permits DATA_COMPLETE only on the final data shred of each
 32-data-shred FEC set; LAST_IN_SLOT implies DATA_COMPLETE. Therefore a slot has at most
@@ -250,7 +251,10 @@ them. Any `bit_count` up to the rank-map size is valid.
 Entry batches, one footer, and one terminal alpentick Entry batch, in that order. The
 header is the first component; the footer is followed immediately by a batch containing
 exactly the one tick described in Section 8.4; and that batch is the last component.
-No component may follow it. Each component **MUST** consume its bytes exactly.
+No component may follow it. For a block marker, the inner body **MUST** consume its
+declared `length` bytes exactly; trailing bytes remaining in a deshredded component
+buffer after a decoded Entry batch or block marker **MUST** be ignored rather than
+invalidating the candidate or starting another component.
 
 [SOL-SHD-0019] The header parent slot **MUST** equal the selected bank parent and its
 parent block ID **MUST** equal that parent's Section 14.5 block ID. The footer timestamp
@@ -262,11 +266,12 @@ the epoch-`E` steady-state profile.
 
 [SOL-SHD-0020] Framing precedence **MUST** validate shred/FEC structure and a
 DATA_COMPLETE boundary first. At a present boundary, decode the `u64` count; zero enters
-the marker grammar and nonzero enters the Entry grammar. Then require exact consumption.
-A truncated count, field crossing the boundary, mismatched marker length, empty ordinary
-batch, or leftover byte is block-fatal. A receiver **MUST NOT** concatenate components
-to repair a truncated field. Any data shred after LAST_IN_SLOT or more than `512`
-components is block-fatal.
+the marker grammar and nonzero enters the Entry grammar. For a marker, require the inner
+body to consume its declared `length` bytes exactly; trailing bytes remaining in the
+component buffer after a decoded Entry batch or marker **MUST** be ignored. A truncated
+count, field crossing the boundary, mismatched marker `length`, or empty ordinary batch
+is block-fatal. A receiver **MUST NOT** concatenate components to repair a truncated
+field. Any data shred after LAST_IN_SLOT or more than `512` components is block-fatal.
 
 The `InvalidBlock::*` names in this section are specification disposition codes. They
 are not ledger bytes, network error codes, or names imported from any validator
