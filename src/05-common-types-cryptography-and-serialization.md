@@ -108,8 +108,8 @@ format.
 
 The exception to exact consumption is an enclosing format that gives an explicit length
 or expressly permits unused capacity or trailing bytes, such as a data shred's `size`
-field, the four-byte repair nonce after a shred, a Vote account, or a program
-instruction whose section says that its decoder permits a suffix.
+field, the four-byte repair nonce after a shred, an `ALPENGLOW-WIRE` datagram, a Vote
+account, or a program instruction whose section says that its decoder permits a suffix.
 
 ## 5.4 `ShortU16` and compact integers
 
