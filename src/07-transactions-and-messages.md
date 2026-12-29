@@ -80,14 +80,15 @@ the concatenated instruction data. Signatures are not included in the signed mes
 
 | Bit | Field when set | Encoding | Absent value |
 |---:|---|---|---:|
-| `0` | priority-fee low word | `u32` little-endian | `0` |
-| `1` | priority-fee high word | `u32` little-endian | `0` |
+| `0` | priority-fee low word (flat lamports) | `u32` little-endian | `0` lamports |
+| `1` | priority-fee high word (flat lamports) | `u32` little-endian | `0` lamports |
 | `2` | compute-unit limit | `u32` little-endian | `0` compute units |
 | `3` | loaded-account-data limit | `u32` little-endian | `0` bytes |
 | `4` | heap-frame size | `u32` little-endian | `32,768` bytes |
 
-Bits 0 and 1 are one `u64` little-endian priority fee and **MUST** either both be set or
-both be clear. Bits 5 through 31 are invalid.
+Bits 0 and 1 are one `u64` little-endian flat prioritization fee in lamports (not
+micro-lamports per compute unit) and **MUST** either both be set or both be clear. Bits
+5 through 31 are invalid.
 
 **Normative table. Version-1 instruction header.**
 
@@ -368,9 +369,12 @@ value, `0` when bit 3 is clear, capped at 67,108,864 bytes. A value of `0` is no
 sanitization failure; account loading then fails under SOL-TXN-0028 with
 `MaxLoadedAccountsDataSizeExceeded` as a `P1` fee-only result.
 
-[SOL-TXN-0021] The prioritization fee in lamports **MUST** be
-`ceil(compute_unit_price_micro_lamports * compute_unit_limit / 1,000,000)`, calculated
-in a width that cannot overflow the product and saturated to `u64::MAX`.
+[SOL-TXN-0021] For a legacy or version-0 transaction, the prioritization fee in lamports
+**MUST** be `ceil(compute_unit_price_micro_lamports * compute_unit_limit / 1,000,000)`,
+calculated in a width that cannot overflow the product and saturated to `u64::MAX`. For
+a version-1 transaction, the prioritization fee in lamports **MUST** be the header's
+`u64` priority-fee value directly (`0` when bits 0 and 1 are clear), independent of
+`compute_unit_limit`.
 
 [SOL-TXN-0022] The signature fee **MUST** count the transaction's required signatures
 plus the signature operations declared by each active signature-verification precompile,
